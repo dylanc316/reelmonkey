@@ -396,6 +396,7 @@
   table.pm-grid { width: 100%; border-collapse: separate; border-spacing: 4px; margin: 0 -4px; table-layout: fixed; }
   .pm-grid th { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 0 0 .1rem; }
   .pm-grid th.rowh { text-align: left; width: 4.8rem; text-transform: none; font-size: .8rem; color: var(--ink-2); letter-spacing: 0; }
+  .pm-grid th.rowh small { display: block; font-size: .64rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   .pm-cell {
     width: 100%; height: 58px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); cursor: pointer;
     font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: .2rem; position: relative;
@@ -777,6 +778,7 @@
       <section class="panel profile-card settings-card">
         <div class="panel-body">
           <label class="check"><input type="checkbox" id="email-updates" disabled> Email me when my bets win or my reels pass like milestones</label>
+          <p class="check-hint">At most one email every few minutes, covering everything new.</p>
           <p id="email-msg" class="msg" role="status" aria-live="polite"></p>
         </div>
       </section>
@@ -1932,9 +1934,15 @@
     head.append(el("th", "rowh", ""));
     windows.forEach(([, lbl]) => head.append(el("th", "", lbl)));
     table.append(head);
+    // Each reel's targets are Easy / Medium / Hard; show the tier above the number
+    const tierOf = new Map(d.markets.map((m) => [m.target_likes, m.tier]));
     targets.forEach((t) => {
       const tr = el("tr");
-      tr.append(el("th", "rowh", `${compact(t)} likes`));
+      const rowh = el("th", "rowh");
+      const tier = tierOf.get(t);
+      if (tier) rowh.append(el("small", "", tier.charAt(0).toUpperCase() + tier.slice(1)));
+      rowh.append(`${compact(t)} likes`);
+      tr.append(rowh);
       windows.forEach(([secs]) => {
         const m = d.markets.find((x) => x.target_likes === t && x.duration_seconds === secs);
         const td = el("td");
