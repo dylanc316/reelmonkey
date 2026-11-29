@@ -1118,7 +1118,7 @@
     pendingIntent = intent;
     const copy = {
       trade: ["Create an account to trade", "Sign up free and get $1,000 in play money to buy shares in reels and bet on which ones blow up."],
-      vote: ["Create an account to vote", "Sign up free to like reels, and get $1,000 in play money to trade them."],
+      vote: ["Create an account to like or dislike", "It's free, and you get $1,000 in play money to trade reels."],
       upload: ["Create an account to post", "Sign up free to post reels. New creators earn double for their first week whenever someone profits on their reels."]
     }[intent.type] || ["Create an account", "Sign up free and get $1,000 in play money."];
     $("ap-title").textContent = copy[0];
@@ -1510,8 +1510,8 @@
   // Why this account can't vote on a reel right now, if it can't
   function voteLock(reel) {
     if (reel.is_mine) return "You can't like or dislike your own reel.";
-    if (Number(reel.my_shares) > 0) return "You can't vote on a reel you own shares in. Sell your shares first.";
-    if (Number(reel.my_predictions) > 0) return "You can't vote on a reel you have an open bet on. Sell it first or wait for it to resolve.";
+    if (Number(reel.my_shares) > 0) return "You can't like or dislike a reel you own shares in. Sell your shares first.";
+    if (Number(reel.my_predictions) > 0) return "You can't like or dislike a reel you have an open bet on. Sell it first or wait for it to resolve.";
     return null;
   }
 
@@ -1885,7 +1885,7 @@
 
     if (d.is_mine) return sec;
 
-    const reason = d.my_vote != null ? "You can't invest in a reel you've liked or disliked. Remove your vote first."
+    const reason = d.my_vote != null ? "You can't invest in a reel you've liked or disliked. Remove your like or dislike first."
       : Number(d.share_price) < 0.01 ? "This reel's shares are worth $0 right now because it has far fewer likes than usual for its age." : null;
     const buyRow = el("div", "tp-row");
     const qty = qtyInput("buy:" + d.reel_id, 1, "Shares to buy");
@@ -2011,7 +2011,7 @@
 
     if (d.is_mine) return slip;
 
-    const reason = d.my_vote != null ? "You can't bet on a reel you've liked or disliked. Remove your vote first." : null;
+    const reason = d.my_vote != null ? "You can't bet on a reel you've liked or disliked. Remove your like or dislike first." : null;
     if (held) trade.side = held.side;
     const sides = el("div", "sides");
     [["yes", yes], ["no", 1 - yes]].forEach(([side, p]) => {
