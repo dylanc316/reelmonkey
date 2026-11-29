@@ -298,6 +298,13 @@
   .creator-main { flex: 1; min-width: 0; }
   .creator-main h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .creator-joined { margin: .15rem 0 .75rem; color: var(--muted); font-size: .88rem; }
+  .creator-bio { margin: -.25rem 0 .85rem; max-width: 60ch; font-size: .93rem; line-height: 1.45; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+  #bio-input { resize: vertical; min-height: 4.5rem; margin-bottom: .5rem; }
+  .bio-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .bio-count { color: var(--muted); font-size: .8rem; font-family: var(--mono); }
+  .bio-count.full { color: var(--danger); }
+  #bio-save:disabled { opacity: .4; cursor: default; }
+  #bio-msg { margin: .5rem 0 0; min-height: 0; }
   .creator-stats { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: 0 0 1rem; font-size: .9rem; color: var(--ink-2); }
   .creator-stats b { font-family: var(--mono); color: var(--ink); margin-right: .25rem; }
   .creator-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -816,6 +823,17 @@
       </section>
       <section class="panel profile-card settings-card">
         <div class="panel-body">
+          <label for="bio-input">Bio</label>
+          <textarea id="bio-input" rows="3" maxlength="150" placeholder="A line or two about you and your reels" disabled></textarea>
+          <div class="bio-foot">
+            <span id="bio-count" class="bio-count">0/150</span>
+            <button id="bio-save" class="solid" disabled>Save bio</button>
+          </div>
+          <p id="bio-msg" class="msg" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="panel profile-card settings-card">
+        <div class="panel-body">
           <label class="check"><input type="checkbox" id="email-updates" disabled> Email me when my bets win or my reels pass like milestones</label>
           <p class="check-hint">At most one email every few minutes, covering everything new.</p>
           <p id="email-msg" class="msg" role="status" aria-live="polite"></p>
@@ -1171,6 +1189,8 @@
     currentUser = null;
     hasTraded = null;
     profile = null;
+    savedBio = "";
+    $("bio-input").value = ""; // don't leave one account's bio in the box for the next
     updateChrome();
     closeTrade();
     renderPill();
@@ -2887,12 +2907,52 @@
 
   async function loadProfile() {
     if (!currentUser) return;
-    const { data } = await sb.from("profiles").select("username, avatar_path, email_updates").eq("id", currentUser.id).single();
+    const { data } = await sb.from("profiles").select("username, avatar_path, email_updates, bio").eq("id", currentUser.id).single();
     if (!data) return;
     $("profile-name").textContent = "@" + data.username;
+    if (!bioDirty()) { savedBio = data.bio || ""; $("bio-input").value = savedBio; }
+    $("bio-input").disabled = false;
+    updateBioCount();
     $("email-updates").checked = data.email_updates !== false;
     $("email-updates").disabled = false;
     $("profile-avatar").replaceChildren(avatar(data.username, data.avatar_path, "avatar-lg"));
+  }
+
+  // ---------- Bio: plain text, up to 150 characters and 4 lines ----------
+  const BIO_MAX = 150;
+  const BIO_LINES = 4;
+  let savedBio = "";
+  const bioDirty = () => $("bio-input").value.trim() !== savedBio;
+
+  function updateBioCount() {
+    const n = $("bio-input").value.length;
+    $("bio-count").textContent = `${n}/${BIO_MAX}`;
+    $("bio-count").classList.toggle("full", n >= BIO_MAX);
+    $("bio-save").disabled = $("bio-input").disabled || !bioDirty();
+  }
+
+  async function saveBio() {
+    const input = $("bio-input");
+    const msg = $("bio-msg");
+    if ((input.value.match(/\n/g) || []).length > BIO_LINES - 1) {
+      msg.textContent = `Your bio can be at most ${BIO_LINES} lines.`;
+      msg.className = "msg error";
+      return;
+    }
+    $("bio-save").disabled = true;
+    input.disabled = true;
+    const { data, error } = await sb.rpc("set_bio", { p_bio: input.value });
+    input.disabled = false;
+    if (error) {
+      msg.textContent = error.message || "Couldn't save your bio. Try again.";
+      msg.className = "msg error";
+    } else {
+      savedBio = data || "";
+      input.value = savedBio; // shows it exactly as saved (trimmed)
+      msg.textContent = savedBio ? "Bio saved." : "Bio removed.";
+      msg.className = "msg ok";
+    }
+    updateBioCount();
   }
 
   async function saveEmailUpdates() {
@@ -3075,6 +3135,7 @@
     const main = el("div", "creator-main");
     const joined = new Date(d.joined).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     main.append(el("h2", "", "@" + d.username), el("p", "creator-joined", "Joined " + joined));
+    if (d.bio) main.append(el("p", "creator-bio", d.bio)); // plain text: shown exactly as typed, never as HTML
 
     const stats = el("p", "creator-stats");
     const stat = (n, one, many) => { const s = el("span"); s.append(el("b", "", compact(n)), Number(n) === 1 ? one : many); return s; };
@@ -3271,6 +3332,12 @@
 
   $("avatar-btn").addEventListener("click", uploadAvatar);
   $("email-updates").addEventListener("change", saveEmailUpdates);
+  $("bio-input").addEventListener("input", () => { $("bio-msg").textContent = ""; updateBioCount(); });
+  $("bio-input").addEventListener("keydown", (e) => {
+    // No more line breaks once there are 4 lines
+    if (e.key === "Enter" && ($("bio-input").value.match(/\n/g) || []).length >= BIO_LINES - 1) e.preventDefault();
+  });
+  $("bio-save").addEventListener("click", saveBio);
   document.querySelectorAll("#leaderboard-page [data-period]").forEach((t) =>
     t.addEventListener("click", () => { lbPeriod = t.dataset.period; loadLeaderboard(); }));
   document.querySelectorAll("#leaderboard-page [data-board]").forEach((t) =>
