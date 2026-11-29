@@ -980,7 +980,7 @@
   const compact = (n) => Number(n).toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
   const pnlClass = (n) => (n > 0 ? "gain" : n < 0 ? "loss" : "");
   const pick = (options) => options[Math.floor(Math.random() * options.length)];
-  const LIKE_EMOJI = pick(["😂", "🤣"]);
+  const LIKE_EMOJI = pick(["😂", "😍", "👍", "❤️", "🔥"]);
 
   // "just now", "5m ago", "3h ago", "2d ago", "4w ago", "6mo ago", "1y ago"
   function timeAgo(iso) {
