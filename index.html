@@ -378,7 +378,6 @@
   .rail-btn:active .ic { transform: scale(.92); }
   .rail-btn .ic svg { width: 22px; height: 22px; }
   .rail-btn.on-up .ic { background: rgba(34,197,94,.3); box-shadow: inset 0 0 0 2px var(--up-bright); }
-  .rail-btn.on-down .ic { background: rgba(220,38,38,.3); box-shadow: inset 0 0 0 2px #f87171; }
   .rail-btn.locked { opacity: .5; }
   .rail-btn.trade .ic { background: var(--up-bright); color: #052e16; }
   .rail-btn.trade:hover .ic { background: #4ade80; }
@@ -964,7 +963,6 @@
   const pnlClass = (n) => (n > 0 ? "gain" : n < 0 ? "loss" : "");
   const pick = (options) => options[Math.floor(Math.random() * options.length)];
   const LIKE_EMOJI = pick(["😂", "🤣"]);
-  const DISLIKE_EMOJI = pick(["💔", "🥀"]);
 
   // "just now", "5m ago", "3h ago", "2d ago", "4w ago", "6mo ago", "1y ago"
   function timeAgo(iso) {
@@ -1188,7 +1186,7 @@
     pendingIntent = intent;
     const copy = {
       trade: ["Create an account to trade", "Sign up free and get $1,000 in play money to buy shares in reels and bet on which ones blow up."],
-      vote: ["Create an account to like or dislike", "It's free, and you get $1,000 in play money to trade reels."],
+      vote: ["Create an account to like reels", "It's free, and you get $1,000 in play money to trade reels."],
       upload: ["Create an account to post", "Sign up free to post reels. New creators earn double for their first week whenever someone profits on their reels."],
       follow: ["Create an account to follow", "It's free, and you get $1,000 in play money to trade reels."]
     }[intent.type] || ["Create an account", "Sign up free and get $1,000 in play money."];
@@ -1587,11 +1585,11 @@
     return b;
   }
 
-  // Why this account can't vote on a reel right now, if it can't
+  // Why this account can't like a reel right now, if it can't
   function voteLock(reel) {
-    if (reel.is_mine) return "You can't like or dislike your own reel.";
-    if (Number(reel.my_shares) > 0) return "You can't like or dislike a reel you own shares in. Sell your shares first.";
-    if (Number(reel.my_predictions) > 0) return "You can't like or dislike a reel you have an open bet on. Sell it first or wait for it to resolve.";
+    if (reel.is_mine) return "You can't like your own reel.";
+    if (Number(reel.my_shares) > 0) return "You can't like a reel you own shares in. Sell your shares first.";
+    if (Number(reel.my_predictions) > 0) return "You can't like a reel you have an open bet on. Sell it first or wait for it to resolve.";
     return null;
   }
 
@@ -1601,12 +1599,9 @@
     const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), LIKE_EMOJI, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
-    const down = railButton("vote" + (reel.my_vote === -1 ? " on-down" : "") + (lock ? " locked" : ""), DISLIKE_EMOJI, "Dislike",
-      () => vote(slide.id, reel.my_vote === -1 ? 0 : -1), "Dislike");
-    down.setAttribute("aria-pressed", String(reel.my_vote === -1));
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
     const share = railButton("share", ICONS.share, "Share", () => shareReel(slide.id), "Share this reel");
-    const nodes = [up, down, tradeBtn, share];
+    const nodes = [up, tradeBtn, share];
     if (!reel.is_mine) {
       const report = el("a", "rail-btn");
       report.href = "report.html?reel=" + encodeURIComponent(slide.id);
@@ -1968,7 +1963,7 @@
 
     if (d.is_mine) return sec;
 
-    const reason = d.my_vote != null ? "You can't invest in a reel you've liked or disliked. Remove your like or dislike first."
+    const reason = d.my_vote != null ? "You can't invest in a reel you've liked. Unlike it first."
       : Number(d.share_price) < 0.01 ? "This reel's shares are worth $0 right now because it has far fewer likes than usual for its age." : null;
     const buyRow = el("div", "tp-row");
     const qty = qtyInput("buy:" + d.reel_id, 1, "Shares to buy");
@@ -2094,7 +2089,7 @@
 
     if (d.is_mine) return slip;
 
-    const reason = d.my_vote != null ? "You can't bet on a reel you've liked or disliked. Remove your like or dislike first." : null;
+    const reason = d.my_vote != null ? "You can't bet on a reel you've liked. Unlike it first." : null;
     if (held) trade.side = held.side;
     const sides = el("div", "sides");
     [["yes", yes], ["no", 1 - yes]].forEach(([side, p]) => {
