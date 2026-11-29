@@ -1588,7 +1588,7 @@
     const rail = el("div", "rail");
     node.append(frame, rail);
 
-    const slide = { el: node, id, video, frame, rail, sound, hls: null, attached: false, seen: false };
+    const slide = { el: node, id, video, frame, rail, sound, hls: null, attached: false, seen: false, likeEmoji: pick(["😂", "😍", "👍", "❤️", "🔥"]) };
     renderSound(slide);
     renderRail(slide);
     return slide;
@@ -1616,7 +1616,7 @@
   function renderRail(slide) {
     const reel = feedReels[slide.id];
     const lock = currentUser ? voteLock(reel) : null;
-    const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), LIKE_EMOJI, compact(reel.likes),
+    const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), slide.likeEmoji, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
