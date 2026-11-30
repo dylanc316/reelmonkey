@@ -474,6 +474,26 @@
   /* ---------- Dialogs ---------- */
   dialog.modal { border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; width: min(92vw, 400px); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgba(11,13,18,.3); }
   dialog.modal::backdrop { background: rgba(11,13,18,.7); backdrop-filter: blur(3px); }
+
+  /* ---- TEMPORARY: "How it works" intro for signed-out visitors (delete this block to remove) ---- */
+  .intro-pill { position: absolute; top: .75rem; left: .75rem; z-index: 3; display: inline-flex; align-items: center; gap: .4rem;
+                padding: .45rem .8rem; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; cursor: pointer;
+                background: rgba(11,13,18,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+                color: #fff; font: inherit; font-size: .84rem; font-weight: 600; }
+  .intro-pill:hover { background: rgba(11,13,18,.88); }
+  dialog#intro-dialog { width: min(92vw, 460px); max-height: 88vh; overflow-y: auto; padding: 1.5rem; }
+  #intro-dialog h3 { margin: 0 0 .35rem; font-size: 1.35rem; letter-spacing: -.02em; }
+  #intro-dialog .intro-lede { margin: 0 0 1.1rem; color: var(--ink-2); font-size: .95rem; line-height: 1.45; }
+  #intro-dialog h4 { margin: 0 0 .5rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .intro-steps { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; gap: .7rem; }
+  .intro-steps li { display: flex; gap: .75rem; align-items: flex-start; font-size: .92rem; line-height: 1.4; }
+  .intro-steps .n { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center;
+                    background: var(--up-bright); color: #052e16; font-weight: 700; font-size: .82rem; }
+  .intro-steps b { display: block; }
+  .intro-why { margin: 0 0 1.25rem; padding-left: 1.1rem; font-size: .92rem; line-height: 1.5; color: var(--ink-2); }
+  .intro-why li { margin-bottom: .25rem; }
+  .intro-note { margin: .75rem 0 0; text-align: center; font-size: .8rem; color: var(--muted); }
+  /* ---- end TEMPORARY ---- */
   dialog#player { width: min(92vw, 440px); padding: 1rem; }
   dialog#player video { width: 100%; max-height: 70vh; background: #000; border-radius: 8px; display: block; }
   #player-caption { margin: .9rem 0; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -681,6 +701,8 @@
   <main>
     <!-- Discover -->
     <section id="discover-page" aria-label="Discover reels">
+      <!-- TEMPORARY: "How it works" intro for signed-out visitors -->
+      <button id="intro-open" class="intro-pill signed-out-only hidden">👋 New here? How it works</button>
       <div id="feed" class="feed"></div>
       <div class="feed-nav">
         <button id="feed-prev" aria-label="Previous reel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -911,6 +933,29 @@
     <button id="ap-login" class="ghost">I already have an account</button>
   </div>
   <button id="ap-close" class="link">Not now</button>
+</dialog>
+
+<!-- TEMPORARY: "How it works" intro for signed-out visitors (delete this dialog to remove) -->
+<dialog id="intro-dialog" class="modal" aria-labelledby="intro-title">
+  <h3 id="intro-title">Welcome to ReelMonkey 🐵</h3>
+  <p class="intro-lede">It's like Polymarket or Kalshi, but for short videos: bet on which reels go viral, with play money.</p>
+  <h4>How it works</h4>
+  <ol class="intro-steps">
+    <li><span class="n">1</span><span><b>Scroll reels</b>Watch short videos, just like any reels feed.</span></li>
+    <li><span class="n">2</span><span><b>Buy shares in reels you think will blow up</b>A reel's price goes up as it gets likes. Buy early, sell once it's popular.</span></li>
+    <li><span class="n">3</span><span><b>Or bet on it</b>Make YES/NO bets like "Will this hit 20 likes this week?" and get paid if you're right.</span></li>
+  </ol>
+  <h4>Why join</h4>
+  <ul class="intro-why">
+    <li>It's free: you start with <b>$1,000</b> in play money, plus $500 more every day.</li>
+    <li>Good taste pays off, and the best traders top the leaderboard.</li>
+    <li>Post your own reels and earn whenever people profit on them.</li>
+  </ul>
+  <div class="prompt-actions">
+    <button id="intro-signup" class="primary">Create a free account</button>
+    <button id="intro-close" class="ghost">Just browse for now</button>
+  </div>
+  <p class="intro-note">Play money only. No real money involved.</p>
 </dialog>
 
 <dialog id="search-dialog" class="modal" aria-label="Find people">
@@ -1172,10 +1217,37 @@
   }
 
   // ---------- Signing in & out ----------
+  // ---------- TEMPORARY: "How it works" intro for signed-out visitors (delete this block to remove) ----------
+  // Opens by itself once per browser, the first time a signed-out visitor lands on the feed;
+  // after that, from the "New here? How it works" button on the feed.
+  const INTRO_SEEN_KEY = "reelmonkey-intro-seen";
+  function introSeen() { try { return localStorage.getItem(INTRO_SEEN_KEY) === "1"; } catch { return true; } }
+  function markIntroSeen() { try { localStorage.setItem(INTRO_SEEN_KEY, "1"); } catch {} }
+  function openIntro() {
+    if ($("intro-dialog").open) return;
+    markIntroSeen();
+    pauseFeed();
+    $("intro-dialog").showModal();
+  }
+  function maybeShowIntro() {
+    if (introSeen()) return;
+    setTimeout(() => {
+      const busy = ["auth-prompt", "search-dialog", "player"].some((id) => $(id).open);
+      if (!currentUser && screen === "app" && page === "discover" && !busy && !introSeen()) openIntro();
+    }, 800);
+  }
+  $("intro-open").addEventListener("click", openIntro);
+  $("intro-close").addEventListener("click", () => $("intro-dialog").close());
+  $("intro-signup").addEventListener("click", () => { $("intro-dialog").close(); goToAuth("signup"); });
+  $("intro-dialog").addEventListener("click", (e) => { if (e.target === $("intro-dialog")) $("intro-dialog").close(); });
+  $("intro-dialog").addEventListener("close", () => { if (screen === "app" && page === "discover") resumeFeed(); });
+  // ---------- end TEMPORARY ----------
+
   async function onSignedIn(user) {
     const fresh = !currentUser || currentUser.id !== user.id;
     if (fresh) hasTraded = null;
     currentUser = user;
+    markIntroSeen(); // TEMPORARY: people with an account never get the intro popping up by itself
     updateChrome();
     if (screen !== "app") showScreen("app");
     if (!fresh) return; // token refreshes keep everything as it is
@@ -1206,6 +1278,7 @@
     renderPill();
     restorePage = null; // signed-out visitors only have Discover (and creators' pages)
     if (screen === "app") showPage(page === "creator" ? "creator" : "discover");
+    maybeShowIntro(); // TEMPORARY: "How it works" intro
     // Forget this account's votes and holdings on reels already in the feed
     Object.values(feedReels).forEach((r) => { r.my_vote = null; r.my_shares = 0; r.my_predictions = 0; r.is_mine = false; });
     renderAllRails();
