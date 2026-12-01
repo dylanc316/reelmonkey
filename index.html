@@ -300,6 +300,9 @@
   .creator-head { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; }
   .creator-main { flex: 1; min-width: 0; }
   .creator-main h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .creator-name { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+  .og-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: 999px;
+    background: #fef9c3; border: 1px solid #facc15; color: #713f12; font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: default; }
   .creator-joined { margin: .15rem 0 .75rem; color: var(--muted); font-size: .88rem; }
   .creator-bio { margin: -.25rem 0 .85rem; max-width: 60ch; font-size: .93rem; line-height: 1.45; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
   #bio-input { resize: vertical; min-height: 4.5rem; margin-bottom: .5rem; }
@@ -3345,7 +3348,14 @@
     const head = el("div", "creator-head");
     const main = el("div", "creator-main");
     const joined = new Date(d.joined).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    main.append(el("h2", "", "@" + d.username), el("p", "creator-joined", "Joined " + joined));
+    const name = el("div", "creator-name");
+    name.append(el("h2", "", "@" + d.username));
+    if (d.og_creator) {
+      const badge = el("span", "og-badge", "🍌 OG Creator");
+      badge.title = "One of the first creators on ReelMonkey";
+      name.append(badge);
+    }
+    main.append(name, el("p", "creator-joined", "Joined " + joined));
     if (d.bio) main.append(el("p", "creator-bio", d.bio)); // plain text: shown exactly as typed, never as HTML
 
     const stats = el("p", "creator-stats");
