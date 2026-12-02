@@ -471,6 +471,45 @@
   .quote { font-size: .82rem; color: var(--ink-2); margin-top: .5rem; display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
   .quote b { font-family: var(--mono); }
 
+  /* ---------- Comments panel (same frame as the trade panel) ---------- */
+  .cm-head .t span { white-space: normal; }
+  .cm-list { list-style: none; margin: 0; padding: 0; }
+  .cm-list > .cm-item + .cm-item { border-top: 1px solid var(--line); }
+  .cm-item { display: flex; align-items: flex-start; gap: .65rem; padding: .75rem 0; }
+  .cm-replies { list-style: none; margin: .5rem 0 0; padding: 0; }
+  .cm-replies .cm-item { padding: .4rem 0; }
+  .cm-main { flex: 1; min-width: 0; }
+  .cm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; font-size: .84rem; line-height: 1.3; }
+  .cm-user { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .cm-user:hover { text-decoration: underline; }
+  .cm-when { color: var(--muted); font-size: .78rem; }
+  .cm-text { margin: .2rem 0 0; font-size: .9rem; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+  .cm-gone { color: var(--muted); font-style: italic; font-size: .85rem; }
+  .avatar.cm-ghost { background: var(--bg); border: 1px dashed var(--line-strong); }
+  .cm-actions { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .3rem; }
+  .cm-actions button, .cm-actions a { padding: 0; border: 0; background: none; font: inherit; font-size: .78rem; font-weight: 600; color: var(--muted); cursor: pointer; text-decoration: none; }
+  .cm-actions button:hover, .cm-actions a:hover { color: var(--ink); }
+  .cm-actions .cm-del:hover { color: var(--danger); }
+  .pos-badge { display: inline-block; padding: .05rem .42rem; border-radius: 999px; font-family: var(--mono); font-size: .68rem; font-weight: 600; white-space: nowrap; cursor: default; }
+  .pos-badge.shares { background: rgba(37,99,235,.1); color: var(--accent); }
+  .pos-badge.yes { background: rgba(22,163,74,.12); color: var(--up); }
+  .pos-badge.no { background: rgba(220,38,38,.1); color: var(--down); }
+  .cm-more { margin-top: .35rem; padding: 0; border: 0; background: none; font: inherit; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .cm-more:hover { color: var(--ink); }
+  .cm-load-more { display: block; margin: .75rem auto 0; }
+  .cm-empty { margin: 0; padding: 2rem 0; text-align: center; color: var(--muted); font-size: .9rem; }
+  .cm-edit textarea { margin: .3rem 0 .4rem; min-height: 4.5rem; resize: vertical; font-size: .9rem; }
+  .cm-edit-row { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; }
+  .cm-edit-row .bio-count { margin-right: auto; }
+  .cm-compose { border-top: 1px solid var(--line); padding: .75rem 1rem .85rem; background: var(--surface); }
+  .cm-compose:empty { display: none; }
+  .cm-compose textarea { margin: 0; min-height: 2.9rem; max-height: 9rem; resize: vertical; font-size: .92rem; }
+  .cm-compose-row { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; }
+  .cm-note { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.35; }
+  .cm-replying { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .45rem; padding: .3rem .6rem; border-radius: 8px; background: var(--bg); color: var(--ink-2); font-size: .8rem; }
+  .cm-replying button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .cm-locked { margin: 0; text-align: center; color: var(--muted); font-size: .85rem; }
+
   .sheet-backdrop { position: fixed; inset: 0; z-index: 35; background: rgba(11,13,18,.45); }
 
   /* ---------- Dialogs ---------- */
@@ -501,8 +540,8 @@
   dialog#player video { width: 100%; max-height: 70vh; background: #000; border-radius: 8px; display: block; }
   #player-caption { margin: .9rem 0; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   #player-caption.none { color: var(--muted); }
-  .player-actions { display: flex; justify-content: space-between; gap: .5rem; }
-  .player-right { display: flex; gap: .5rem; margin-left: auto; }
+  .player-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+  .player-right { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-left: auto; }
   #auth-prompt h3 { margin: 0 0 .4rem; font-size: 1.2rem; letter-spacing: -.02em; }
   #auth-prompt p { margin: 0 0 1.1rem; color: var(--ink-2); font-size: .93rem; }
   .prompt-actions { display: grid; gap: .5rem; }
@@ -525,6 +564,8 @@
   @media (min-width: 1024px) {
     body.trade-open #discover-page { padding-right: var(--trade-w); }
     body.trade-open .feed-nav { right: calc(var(--trade-w) + 1.25rem); }
+    body.comments-open #discover-page { padding-right: var(--trade-w); }
+    body.comments-open .feed-nav { right: calc(var(--trade-w) + 1.25rem); }
     .sheet-backdrop { display: none; }
   }
 
@@ -904,6 +945,14 @@
     </div>
     <div id="tp-body" class="tp-body"></div>
   </aside>
+  <aside id="comments-panel" class="trade-panel" aria-label="Comments" aria-hidden="true">
+    <div class="tp-head cm-head">
+      <div class="t"><b>Comments</b><span id="cm-sub"></span></div>
+      <button id="cm-close" class="icon-btn" aria-label="Close comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="cm-body" class="tp-body"></div>
+    <div id="cm-compose" class="cm-compose"></div>
+  </aside>
   <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
 </div>
 
@@ -914,6 +963,7 @@
     <button id="player-delete" class="danger">Delete reel</button>
     <div class="player-right">
       <a id="player-report" class="ghost" href="report.html" target="_blank" rel="noopener">Report</a>
+      <button id="player-comments" class="ghost hidden">Comments</button>
       <button id="player-post" class="solid hidden">Post</button>
       <button id="player-trade" class="solid hidden">Trade</button>
       <button id="player-close" class="ghost">Close</button>
@@ -1108,7 +1158,7 @@
     $("auth-view").classList.toggle("hidden", name !== "auth");
     $("recovery-view").classList.toggle("hidden", name !== "recovery");
     if (name === "auth") loadCaptcha();
-    if (name !== "app") { closeTrade(); pauseFeed(); window.scrollTo(0, 0); }
+    if (name !== "app") { closeTrade(); closeComments(); pauseFeed(); window.scrollTo(0, 0); }
     else if (page === "discover") resumeFeed();
   }
 
@@ -1152,6 +1202,7 @@
     if (name !== "creator") document.title = "ReelMonkey";
     if (name === "discover") resumeFeed(); else pauseFeed();
     if (name !== "discover" && trade.follow) closeTrade();
+    if (name !== "discover" && cm.follow) closeComments();
     if (name !== "discover") window.scrollTo(0, 0);
     if (name === "portfolio") loadPortfolio();
     if (name === "create") loadReels();
@@ -1272,6 +1323,8 @@
     await loadBalance();
     await refreshFeedState();
     if (intent && intent.type === "trade") openTrade(intent.reelId, { follow: !intent.fromProfile });
+    if (intent && intent.type === "comment") openComments(intent.reelId, { follow: !intent.fromProfile });
+    else if (cm.open) loadComments(); // now it knows which comments are yours
     // Browsers only open the share sheet / copy straight after a tap, so ask for one more tap
     if (intent && (intent.type === "send" || intent.type === "sendProfile")) toast("You're signed in. Tap Send again to send the link.", "ok");
   }
@@ -1291,6 +1344,7 @@
     // Forget this account's votes and holdings on reels already in the feed
     Object.values(feedReels).forEach((r) => { r.my_vote = null; r.my_shares = 0; r.my_predictions = 0; r.is_mine = false; });
     renderAllRails();
+    if (cm.open) { cm.editing = null; cm.replyTo = null; loadComments(); } // anyone can still read them
   }
 
   // Signed-out visitors who try to vote or trade get this
@@ -1302,7 +1356,8 @@
       upload: ["Create an account to post", "Sign up free to post reels. New creators earn double for their first week whenever someone profits on their reels."],
       follow: ["Create an account to follow", "It's free, and you get $1,000 in play money to trade reels."],
       send: ["Create an account to send reels", "It's free, and you get $1,000 in play money to trade reels."],
-      sendProfile: ["Create an account to send profiles", "It's free, and you get $1,000 in play money to trade reels."]
+      sendProfile: ["Create an account to send profiles", "It's free, and you get $1,000 in play money to trade reels."],
+      comment: ["Create an account to comment", "It's free, and you get $1,000 in play money to trade reels."]
     }[intent.type] || ["Create an account", "Sign up free and get $1,000 in play money."];
     $("ap-title").textContent = copy[0];
     $("ap-text").textContent = copy[1];
@@ -1667,6 +1722,7 @@
     sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     trade: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z"/></svg>',
+    comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5z"/></svg>',
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
   };
 
@@ -1840,9 +1896,12 @@
     const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), slide.likeEmoji, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
+    const comments = Number(reel.comments) || 0;
+    const commentBtn = railButton("comment", ICONS.comment, compact(comments), () => openComments(slide.id, { follow: true }),
+      `Comments (${plural(comments, "comment")})`);
     const send = railButton("send", ICONS.send, "Send", () => sendReel(slide.id), "Send this reel");
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
-    const nodes = [up, send, tradeBtn];
+    const nodes = [up, commentBtn, send, tradeBtn];
     if (!reel.is_mine) {
       const report = el("a", "rail-btn");
       report.href = "report.html?reel=" + encodeURIComponent(slide.id);
@@ -1922,6 +1981,7 @@
     // Keep the address bar on the current reel so refreshing or copying the link brings it back
     if (page === "discover") setPageUrl("discover");
     if (!s.card && trade.open && trade.follow && trade.reelId !== s.id) openTrade(s.id, { follow: true });
+    if (!s.card && cm.open && cm.follow && cm.reelId !== s.id) openComments(s.id, { follow: true });
     // Ask for more only once this view is recorded, so the database knows what's left
     if (index >= slides.length - 3) seen.then(loadMoreReels);
   }
@@ -2098,6 +2158,7 @@
 
   function openTrade(id, { follow = false, spec = null } = {}) {
     if (!currentUser) return promptAccount({ type: "trade", reelId: id });
+    closeComments(); // one panel at a time
     const sameReel = trade.open && trade.reelId === id;
     trade.open = true;
     trade.follow = follow;
@@ -2446,8 +2507,320 @@
     const name = $("tp-owner").dataset.username;
     if (name) { closeTrade(); openCreator(name); }
   });
-  $("sheet-backdrop").addEventListener("click", closeTrade);
+  $("sheet-backdrop").addEventListener("click", () => { closeTrade(); closeComments(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && trade.open && !document.querySelector("dialog[open]")) closeTrade(); });
+
+  // =====================================================================
+  // Comments: anyone can read them; signed-in accounts can leave a few per reel (replies count too),
+  // except on their own reels. Replies go one level deep. Next to each name: that person's shares
+  // and open bets in this reel. The database enforces every rule (see supabase-comments.sql);
+  // this panel just shows what it allows.
+  // =====================================================================
+  const cm = { open: false, reelId: null, follow: false, data: null, items: [], nextBefore: null, req: 0,
+               busy: false, replyTo: null, editing: null, expanded: new Set() };
+  const COMMENT_GONE = {
+    deleted: "Comment deleted",
+    removed: "Removed by a moderator",
+    unavailable: "Comment unavailable"
+  };
+  const textLength = (s) => [...s].length; // same as the database: emoji count as one
+
+  // The writing box is made once, so a half-written comment survives re-renders
+  const cmInput = el("textarea");
+  cmInput.rows = 2;
+  cmInput.placeholder = "Add a comment…";
+  cmInput.setAttribute("aria-label", "Write a comment");
+  const cmPost = el("button", "solid", "Post");
+  const cmCount = el("span", "bio-count");
+  cmInput.addEventListener("input", updateComposeCount);
+  cmInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); postComment(); }
+  });
+  cmPost.addEventListener("click", postComment);
+
+  function openComments(id, { follow = false } = {}) {
+    if (!sb) return;
+    closeTrade(); // one panel at a time
+    const sameReel = cm.reelId === id && cm.data && cm.data.reel_id === id;
+    cm.open = true;
+    cm.follow = follow;
+    if (!sameReel) {
+      cm.reelId = id;
+      cm.data = null;
+      cm.items = [];
+      cm.nextBefore = null;
+      cm.replyTo = null;
+      cm.editing = null;
+      cm.expanded = new Set();
+      cmInput.value = "";
+      $("cm-sub").textContent = "";
+      $("cm-body").replaceChildren(el("div", "tp-loading", "Loading comments…"));
+      renderCompose();
+    }
+    $("comments-panel").classList.add("open");
+    $("comments-panel").setAttribute("aria-hidden", "false");
+    document.body.classList.add("comments-open");
+    $("sheet-backdrop").classList.remove("hidden");
+    loadComments();
+  }
+
+  function closeComments() {
+    if (!cm.open) return;
+    cm.open = false;
+    cm.req++;
+    $("comments-panel").classList.remove("open");
+    $("comments-panel").setAttribute("aria-hidden", "true");
+    document.body.classList.remove("comments-open");
+    $("sheet-backdrop").classList.add("hidden");
+  }
+
+  // Loads the newest page (or the next page down, with more = true)
+  async function loadComments(more = false) {
+    if (!cm.open) return;
+    const id = cm.reelId;
+    const req = ++cm.req;
+    const { data, error } = await sb.rpc("get_reel_comments", { p_reel_id: id, p_before: more ? cm.nextBefore : null });
+    if (req !== cm.req || !cm.open || cm.reelId !== id) return;
+    if (error) {
+      if (more) { renderComments(); return toast("Couldn't load more comments. Try again.", "error"); }
+      $("cm-body").replaceChildren(el("div", "tp-loading", error.message === "Reel not found" ? "This reel isn't available anymore." : "Couldn't load comments. Try again."));
+      return;
+    }
+    cm.data = data;
+    cm.items = more ? cm.items.concat(data.comments) : data.comments;
+    cm.nextBefore = data.next_before;
+    // If the comment being replied to is gone, stop replying to it
+    if (cm.replyTo && !cm.items.some((c) => c.id === cm.replyTo.id && c.state === "visible")) cm.replyTo = null;
+    $("cm-sub").textContent = plural(data.total, "comment");
+    if (feedReels[id]) { feedReels[id].comments = data.total; renderRailsFor(id); }
+    renderComments();
+    renderCompose();
+  }
+
+  function renderComments() {
+    const d = cm.data;
+    if (!d) return;
+    if (!cm.items.length) {
+      $("cm-body").replaceChildren(el("p", "cm-empty", d.is_my_reel ? "No comments on your reel yet." : "No comments yet."));
+      return;
+    }
+    const list = el("ul", "cm-list");
+    cm.items.forEach((c) => list.append(commentNode(c, null)));
+    const nodes = [list];
+    if (cm.nextBefore) {
+      const more = el("button", "ghost cm-load-more", "Load more comments");
+      more.addEventListener("click", () => { more.disabled = true; loadComments(true); });
+      nodes.push(more);
+    }
+    $("cm-body").replaceChildren(...nodes);
+  }
+
+  // Shares and open YES / NO contracts the commenter holds in this reel right now
+  function positionBadges(c) {
+    const badge = (cls, text, title) => { const b = el("span", "pos-badge " + cls, text); b.title = title; return b; };
+    const shares = Number(c.shares) || 0, yes = Number(c.yes) || 0, no = Number(c.no) || 0;
+    const out = [];
+    if (shares > 0) out.push(badge("shares", `${compact(shares)} ${shares === 1 ? "share" : "shares"}`, `Owns ${plural(shares, "share")} of this reel`));
+    if (yes > 0) out.push(badge("yes", `YES ×${compact(yes)}`, `Holds ${plural(yes, "YES contract")} on this reel's bets`));
+    if (no > 0) out.push(badge("no", `NO ×${compact(no)}`, `Holds ${plural(no, "NO contract")} on this reel's bets`));
+    return out;
+  }
+
+  function commentNode(c, parent) {
+    const li = el("li", "cm-item");
+    const size = parent ? "avatar-xs" : "avatar-sm";
+    const visible = c.state === "visible";
+    li.append(visible ? avatar(c.username, c.avatar_path, size) : el("span", "avatar cm-ghost " + size));
+    const main = el("div", "cm-main");
+
+    if (!visible) {
+      main.append(el("p", "cm-text cm-gone", c.state === "removed" && c.is_mine ? "Your comment was removed by a moderator." : COMMENT_GONE[c.state] || "Comment unavailable"));
+    } else {
+      const meta = el("div", "cm-meta");
+      const who = el("button", "cm-user", "@" + c.username);
+      who.addEventListener("click", () => { closeComments(); openCreator(c.username); });
+      const when = el("span", "cm-when", timeAgo(c.created_at) + (c.edited ? " · edited" : ""));
+      if (c.edited && c.edited_at) when.title = "Edited " + shortDate(c.edited_at);
+      meta.append(who, ...positionBadges(c), when);
+      main.append(meta);
+
+      if (cm.editing === c.id) {
+        main.append(editBox(c));
+      } else {
+        main.append(el("p", "cm-text", c.body));
+        const actions = el("div", "cm-actions");
+        if (!cm.data.is_my_reel) {
+          const reply = el("button", "", "Reply");
+          reply.addEventListener("click", () => startReply(parent || c, c));
+          actions.append(reply);
+        }
+        if (c.is_mine) {
+          const edit = el("button", "", "Edit");
+          edit.addEventListener("click", () => { cm.editing = c.id; renderComments(); });
+          const del = el("button", "cm-del", "Delete");
+          del.addEventListener("click", () => deleteComment(c, del));
+          actions.append(edit, del);
+        } else {
+          const report = el("a", "", "Report");
+          report.href = "report.html?comment=" + encodeURIComponent(c.id);
+          report.target = "_blank";
+          report.rel = "noopener";
+          actions.append(report);
+        }
+        main.append(actions);
+      }
+    }
+
+    // Replies (only under comments on the reel itself): the first two, then "View more"
+    if (!parent && c.replies && c.replies.length) {
+      const replies = el("ul", "cm-replies");
+      const showAll = c.replies.length <= 3 || cm.expanded.has(c.id);
+      (showAll ? c.replies : c.replies.slice(0, 2)).forEach((r) => replies.append(commentNode(r, c)));
+      main.append(replies);
+      if (!showAll) {
+        const hidden = c.replies.length - 2;
+        const more = el("button", "cm-more", `View ${hidden} more ${hidden === 1 ? "reply" : "replies"}`);
+        more.addEventListener("click", () => { cm.expanded.add(c.id); renderComments(); });
+        main.append(more);
+      }
+    }
+    li.append(main);
+    return li;
+  }
+
+  function editBox(c) {
+    const max = cm.data.max_length;
+    const wrap = el("div", "cm-edit");
+    const box = el("textarea");
+    box.value = c.body;
+    box.rows = 3;
+    box.setAttribute("aria-label", "Edit your comment");
+    const count = el("span", "bio-count");
+    const cancel = el("button", "ghost", "Cancel");
+    const save = el("button", "solid", "Save");
+    const update = () => {
+      const n = textLength(box.value);
+      count.textContent = `${n}/${max}`;
+      count.classList.toggle("full", n > max);
+      save.disabled = !box.value.trim() || n > max;
+    };
+    box.addEventListener("input", update);
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); cm.editing = null; renderComments(); }
+      else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!save.disabled) saveEdit(c, box.value, save); }
+    });
+    cancel.addEventListener("click", () => { cm.editing = null; renderComments(); });
+    save.addEventListener("click", () => saveEdit(c, box.value, save));
+    update();
+    const row = el("div", "cm-edit-row");
+    row.append(count, cancel, save);
+    wrap.append(box, row);
+    setTimeout(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }, 0);
+    return wrap;
+  }
+
+  async function saveEdit(c, text, btn) {
+    btn.disabled = true;
+    const { data, error } = await sb.rpc("edit_comment", { p_comment_id: c.id, p_body: text });
+    btn.disabled = false;
+    if (error) return toast(error.message, "error");
+    c.body = data.body;
+    c.edited = data.edited;
+    c.edited_at = data.edited_at;
+    cm.editing = null;
+    renderComments();
+  }
+
+  async function deleteComment(c, btn) {
+    const d = cm.data;
+    const replies = c.replies && c.replies.length ? " Replies to it stay up." : "";
+    if (!confirm(`Delete this comment?${replies} It won't count toward your ${d.limit} comments on this reel anymore.`)) return;
+    btn.disabled = true;
+    const { error } = await sb.rpc("delete_comment", { p_comment_id: c.id });
+    btn.disabled = false;
+    if (error) return toast(error.message, "error");
+    if (cm.editing === c.id) cm.editing = null;
+    toast("Comment deleted.", "ok");
+    loadComments();
+  }
+
+  // Replying to a reply goes under the same comment, addressed to that person
+  function startReply(top, target) {
+    if (!currentUser) return promptAccount({ type: "comment", reelId: cm.reelId, fromProfile: !cm.follow });
+    cm.replyTo = { id: top.id, username: target.username };
+    if (target !== top) {
+      const mention = "@" + target.username + " ";
+      if (!cmInput.value.startsWith(mention)) cmInput.value = mention + cmInput.value;
+    }
+    renderCompose();
+    cmInput.focus();
+    cmInput.setSelectionRange(cmInput.value.length, cmInput.value.length);
+  }
+
+  function renderCompose() {
+    const box = $("cm-compose");
+    const d = cm.data;
+    if (!currentUser) {
+      const b = el("button", "primary", "Log in to comment");
+      b.addEventListener("click", () => promptAccount({ type: "comment", reelId: cm.reelId, fromProfile: !cm.follow }));
+      return box.replaceChildren(b);
+    }
+    if (!d) return box.replaceChildren();
+    if (d.is_my_reel) return box.replaceChildren(el("p", "cm-locked", "You can't comment on your own reel."));
+    const left = d.limit - d.my_count;
+    if (left <= 0) {
+      cm.replyTo = null;
+      return box.replaceChildren(el("p", "cm-locked", `You've used all ${d.limit} of your comments on this reel. Delete one to comment again.`));
+    }
+    const nodes = [];
+    if (cm.replyTo) {
+      const chip = el("div", "cm-replying");
+      const cancel = el("button", "", "Cancel");
+      cancel.addEventListener("click", () => { cm.replyTo = null; renderCompose(); });
+      chip.append(el("span", "", "Replying to @" + cm.replyTo.username), cancel);
+      nodes.push(chip);
+    }
+    cmInput.placeholder = cm.replyTo ? "Write a reply…" : "Add a comment…";
+    const row = el("div", "cm-compose-row");
+    row.append(el("p", "cm-note", `${plural(left, "comment")} left on this reel. Your shares and bets in it show next to your name.`), cmCount, cmPost);
+    nodes.push(cmInput, row);
+    box.replaceChildren(...nodes);
+    updateComposeCount();
+  }
+
+  function updateComposeCount() {
+    const max = cm.data ? cm.data.max_length : 300;
+    const n = textLength(cmInput.value);
+    cmCount.textContent = `${n}/${max}`;
+    cmCount.classList.toggle("full", n > max);
+    cmPost.disabled = cm.busy || !cmInput.value.trim() || n > max;
+  }
+
+  async function postComment() {
+    if (!currentUser) return promptAccount({ type: "comment", reelId: cm.reelId, fromProfile: !cm.follow });
+    if (cm.busy || !cm.data || cmPost.disabled) return;
+    const reelId = cm.reelId;
+    const parent = cm.replyTo;
+    cm.busy = true;
+    updateComposeCount();
+    const { error } = await sb.rpc("post_comment", { p_reel_id: reelId, p_body: cmInput.value, p_parent_id: parent ? parent.id : null });
+    cm.busy = false;
+    updateComposeCount();
+    if (error) return toast(error.message, "error");
+    if (cm.reelId !== reelId) return; // they moved on to another reel while it was saving
+    cmInput.value = "";
+    cm.replyTo = null;
+    if (parent) cm.expanded.add(parent.id);
+    await loadComments();
+    if (!parent) $("cm-body").scrollTop = 0;
+  }
+
+  $("cm-close").addEventListener("click", closeComments);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !cm.open || document.querySelector("dialog[open]")) return;
+    if (e.target.closest && e.target.closest("#comments-panel textarea")) return; // Escape there cancels editing instead
+    closeComments();
+  });
 
   // =====================================================================
   // Portfolio
@@ -3077,6 +3450,7 @@
     $("player-report").classList.toggle("hidden", mine);
     $("player-post").classList.toggle("hidden", !(mine && reel.status === "draft"));
     $("player-trade").classList.toggle("hidden", !(reel.canTrade && !mine));
+    $("player-comments").classList.toggle("hidden", !!reel.status && reel.status !== "ready"); // only posted reels have comments
     $("player").showModal();
     video.play().catch(() => {}); // autoplay may be blocked; controls still work
   }
@@ -3322,6 +3696,7 @@
     if ($("search-dialog").open) $("search-dialog").close();
     if ($("auth-prompt").open) { pendingIntent = null; $("auth-prompt").close(); }
     if (trade.open) closeTrade();
+    if (cm.open) closeComments();
     if (screen === "auth") { pendingIntent = null; showScreen("app"); }
     const params = new URLSearchParams(window.location.search);
     const u = (params.get("u") || "").replace(/^@/, "");
@@ -3597,6 +3972,12 @@
     closePlayer();
     if (!currentUser) return promptAccount({ type: "trade", reelId: id, fromProfile: true });
     openTrade(id);
+  });
+  $("player-comments").addEventListener("click", () => {
+    if (!openReel) return;
+    const id = openReel.id;
+    closePlayer();
+    openComments(id);
   });
   $("player-close").addEventListener("click", closePlayer);
   $("player-delete").addEventListener("click", deleteReel);
