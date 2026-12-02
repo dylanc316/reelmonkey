@@ -1273,7 +1273,7 @@
     await refreshFeedState();
     if (intent && intent.type === "trade") openTrade(intent.reelId, { follow: !intent.fromProfile });
     // Browsers only open the share sheet / copy straight after a tap, so ask for one more tap
-    if (intent && (intent.type === "share" || intent.type === "shareProfile")) toast("You're signed in. Tap Share again to send the link.", "ok");
+    if (intent && (intent.type === "share" || intent.type === "shareProfile")) toast("You're signed in. Tap Send again to send the link.", "ok");
   }
 
   function onSignedOut() {
@@ -1301,8 +1301,8 @@
       vote: ["Create an account to like reels", "It's free, and you get $1,000 in play money to trade reels."],
       upload: ["Create an account to post", "Sign up free to post reels. New creators earn double for their first week whenever someone profits on their reels."],
       follow: ["Create an account to follow", "It's free, and you get $1,000 in play money to trade reels."],
-      share: ["Create an account to share", "It's free, and you get $1,000 in play money to trade reels."],
-      shareProfile: ["Create an account to share", "It's free, and you get $1,000 in play money to trade reels."]
+      share: ["Create an account to send reels", "It's free, and you get $1,000 in play money to trade reels."],
+      shareProfile: ["Create an account to send profiles", "It's free, and you get $1,000 in play money to trade reels."]
     }[intent.type] || ["Create an account", "Sign up free and get $1,000 in play money."];
     $("ap-title").textContent = copy[0];
     $("ap-text").textContent = copy[1];
@@ -1666,7 +1666,7 @@
     muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
     sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     trade: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/></svg>',
-    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z"/></svg>',
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
   };
 
@@ -1841,8 +1841,8 @@
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
     const shares = Number(reel.shares) || 0;
-    const share = railButton("share", ICONS.share, compact(shares), () => shareReel(slide.id),
-      `Share this reel (${plural(shares, "share")})`);
+    const share = railButton("share", ICONS.send, compact(shares), () => shareReel(slide.id),
+      `Send this reel (${plural(shares, "send")})`);
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
     const nodes = [up, share, tradeBtn];
     if (!reel.is_mine) {
@@ -2066,18 +2066,22 @@
     catch { return prompt("Copy this link:", link) !== null; }
   }
 
-  // Sharing needs an account; each completed share is counted and shown under the Share button
-  async function shareReel(id) {
+  // Sharing needs an account. Tapping Share counts as a share straight away (whether or not the
+  // link is then sent anywhere), except on your own reel. The database counts each account once per reel.
+  function shareReel(id) {
     if (!currentUser) return promptAccount({ type: "share", reelId: id });
+    const reel = feedReels[id];
+    if (reel && !reel.is_mine) {
+      sb.rpc("record_share", { p_reel_id: id }).then(({ data, error }) => {
+        if (error) return console.warn("Share not recorded:", error.message);
+        if (typeof data === "number" && feedReels[id]) { feedReels[id].shares = data; renderRailsFor(id); }
+      }, () => {});
+    }
+    // Open the share sheet / copy in the same tap (browsers only allow it right after a click)
     const url = new URL(window.location.pathname, window.location.origin);
     url.searchParams.set("reel", id);
-    const reel = feedReels[id];
     const text = reel && reel.owner_username ? `Watch @${reel.owner_username}'s reel on ReelMonkey` : "Watch this reel on ReelMonkey";
-    if (!(await shareLink(url.toString(), text))) return;
-    sb.rpc("record_share", { p_reel_id: id }).then(({ data, error }) => {
-      if (error) return console.warn("Share not recorded:", error.message);
-      if (typeof data === "number" && feedReels[id]) { feedReels[id].shares = data; renderRailsFor(id); }
-    }, () => {});
+    shareLink(url.toString(), text);
   }
 
   // =====================================================================
@@ -3295,7 +3299,7 @@
   }
 
   // ---------- Creator profiles ----------
-  // Anyone's public page: their posted reels, likes and followers, with Follow and Share.
+  // Anyone's public page: their posted reels, likes and followers, with Follow and Send.
   // Following is saved now; the feed will start using it later.
   let creatorReq = 0;
   let creatorData = null;
@@ -3399,7 +3403,7 @@
       follow.addEventListener("click", toggleFollow);
       actions.append(follow);
     }
-    const share = el("button", "ghost", "Share profile");
+    const share = el("button", "ghost", "Send profile");
     share.addEventListener("click", shareCreator);
     actions.append(share);
     main.append(actions);
