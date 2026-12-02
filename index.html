@@ -367,6 +367,19 @@
   .owner-link:hover span { text-decoration: underline; }
   .info .caption { margin: .4rem 0 0; font-size: .9rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; pointer-events: auto; cursor: pointer; }
   .info .caption.open { -webkit-line-clamp: unset; }
+  .info .tags { margin: .3rem 0 0; font-size: .82rem; font-weight: 600; opacity: .9; overflow-wrap: anywhere; }
+
+  /* Hashtag picker (post form and drafts) */
+  .tag-picker { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  .tag-chip { font: inherit; font-size: .82rem; font-weight: 500; padding: .3rem .65rem; border-radius: 999px; cursor: pointer;
+              border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); }
+  .tag-chip:hover { border-color: var(--ink); }
+  .tag-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tag-chip:disabled { opacity: .4; cursor: default; }
+  .tag-chip:disabled:hover { border-color: var(--line-strong); }
+  .tag-hint { font-weight: 400; color: var(--muted); }
+  #player-tags-wrap { margin: -.25rem 0 .9rem; }
+  #player-tags-wrap .tag-picker { margin-bottom: 0; }
 
   /* First-trade nudge: sits on the reel, above the creator's name */
   .nudge { pointer-events: auto; position: relative; max-width: 300px; margin-bottom: .75rem; padding: .75rem .85rem .8rem;
@@ -837,6 +850,8 @@
             </div>
             <label for="caption">Caption (optional)</label>
             <textarea id="caption" maxlength="300" placeholder="Your video uploads while you write this"></textarea>
+            <label>Hashtags <span class="tag-hint">(optional, up to 3; you can't change them after posting)</span></label>
+            <div id="post-tags" class="tag-picker"></div>
             <p id="upload-msg" class="msg" role="status" aria-live="polite"></p>
             <button id="upload-btn" class="primary" disabled>Post reel</button>
           </div>
@@ -958,6 +973,10 @@
 <dialog id="player" class="modal" aria-label="Reel player">
   <video id="player-video" controls playsinline></video>
   <p id="player-caption"></p>
+  <div id="player-tags-wrap" class="hidden">
+    <label>Hashtags <span class="tag-hint">(optional, up to 3; you can't change them after posting)</span></label>
+    <div id="player-tags" class="tag-picker"></div>
+  </div>
   <div class="player-actions">
     <button id="player-delete" class="danger">Delete reel</button>
     <div class="player-right">
@@ -1204,7 +1223,7 @@
     if (name !== "discover" && cm.follow) closeComments();
     if (name !== "discover") window.scrollTo(0, 0);
     if (name === "portfolio") loadPortfolio();
-    if (name === "create") loadReels();
+    if (name === "create") { loadReels(); loadHashtags().then(() => postTags.render()); }
     if (name === "leaderboard") loadLeaderboard();
     if (name === "profile") loadProfile();
     if (name === "creator") loadCreator();
@@ -1859,6 +1878,7 @@
       cap.addEventListener("click", () => cap.classList.toggle("open"));
       info.append(cap);
     }
+    if (reel.tags && reel.tags.length) info.append(el("p", "tags", reel.tags.map((t) => "#" + t).join(" ")));
 
     frame.append(video, tap, playIcon, sound, info);
     const rail = el("div", "rail");
@@ -3139,7 +3159,7 @@
     const u = formUpload;
     if (!u || !u.reelId) return setUploadMsg("Choose a video first.", "error");
     $("upload-btn").disabled = true;
-    const { data: status, error } = await sb.rpc("post_reel", { p_reel_id: u.reelId, p_caption: $("caption").value.trim() });
+    const { data: status, error } = await sb.rpc("post_reel", { p_reel_id: u.reelId, p_caption: $("caption").value.trim(), p_tags: postTags.get() });
     if (error) {
       $("upload-btn").disabled = false;
       return setUploadMsg(error.message, "error");
@@ -3148,6 +3168,7 @@
     formUpload = null;
     $("video-file").value = "";
     $("caption").value = "";
+    postTags.reset();
     setUploadMsg("");
     if (status === "ready") announceLive(u);
     else {
@@ -3416,6 +3437,35 @@
     }
   }
 
+  // ---------- Hashtags ----------
+  // A fixed list kept in the database (get_hashtags). A reel gets up to 3 when it's posted,
+  // and they can't be changed after. The feed uses them to bring up reels like the ones you like.
+  const MAX_TAGS = 3;
+  let hashtagList = null;
+  async function loadHashtags() {
+    if (hashtagList || !sb) return hashtagList;
+    const { data, error } = await sb.rpc("get_hashtags");
+    if (!error && Array.isArray(data)) hashtagList = data;
+    return hashtagList;
+  }
+  function tagPicker(box) {
+    const picked = new Set();
+    function render() {
+      box.replaceChildren(...(hashtagList || []).map((tag) => {
+        const on = picked.has(tag);
+        const chip = el("button", "tag-chip", "#" + tag);
+        chip.type = "button";
+        chip.setAttribute("aria-pressed", String(on));
+        chip.disabled = !on && picked.size >= MAX_TAGS;
+        chip.addEventListener("click", () => { if (on) picked.delete(tag); else picked.add(tag); render(); });
+        return chip;
+      }));
+    }
+    return { render, get: () => [...picked], reset: () => { picked.clear(); render(); } };
+  }
+  const postTags = tagPicker($("post-tags"));
+  const draftTags = tagPicker($("player-tags"));
+
   // ---------- Player (Your reels and Portfolio thumbnails) ----------
   let openReel = null;
   let playerHls = null;
@@ -3440,6 +3490,8 @@
     $("player-report").href = "report.html?reel=" + encodeURIComponent(reel.id);
     $("player-report").classList.toggle("hidden", mine);
     $("player-post").classList.toggle("hidden", !(mine && reel.status === "draft"));
+    $("player-tags-wrap").classList.toggle("hidden", !(mine && reel.status === "draft"));
+    if (mine && reel.status === "draft") { draftTags.reset(); loadHashtags().then(() => draftTags.render()); }
     $("player-trade").classList.toggle("hidden", !(reel.canTrade && !mine));
     $("player-comments").classList.toggle("hidden", !!reel.status && reel.status !== "ready"); // only posted reels have comments
     $("player").showModal();
@@ -3461,7 +3513,7 @@
     if (!openReel) return;
     const caption = prompt("Caption (optional):", openReel.caption || "");
     if (caption === null) return;
-    const { error } = await sb.rpc("post_reel", { p_reel_id: openReel.id, p_caption: caption });
+    const { error } = await sb.rpc("post_reel", { p_reel_id: openReel.id, p_caption: caption, p_tags: draftTags.get() });
     if (error) return alert(error.message);
     closePlayer();
     toast("Posted! Your reel is live.", "ok");
