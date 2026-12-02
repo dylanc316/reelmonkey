@@ -2509,7 +2509,7 @@
 
   // =====================================================================
   // Comments: anyone can read them; signed-in accounts can leave a few per reel (replies count too),
-  // except on their own reels. Replies go one level deep. Next to each name: that person's shares
+  // creators included (their comments on their own reels don't add to its comment count). Replies go one level deep. Next to each name: that person's shares
   // and open bets in this reel. The database enforces every rule (see supabase-comments.sql);
   // this panel just shows what it allows.
   // =====================================================================
@@ -2643,11 +2643,9 @@
       } else {
         main.append(el("p", "cm-text", c.body));
         const actions = el("div", "cm-actions");
-        if (!cm.data.is_my_reel) {
-          const reply = el("button", "", "Reply");
-          reply.addEventListener("click", () => startReply(parent || c, c));
-          actions.append(reply);
-        }
+        const reply = el("button", "", "Reply");
+        reply.addEventListener("click", () => startReply(parent || c, c));
+        actions.append(reply);
         if (c.is_mine) {
           const edit = el("button", "", "Edit");
           edit.addEventListener("click", () => { cm.editing = c.id; renderComments(); });
@@ -2760,7 +2758,6 @@
       return box.replaceChildren(b);
     }
     if (!d) return box.replaceChildren();
-    if (d.is_my_reel) return box.replaceChildren(el("p", "cm-locked", "You can't comment on your own reel."));
     const left = d.limit - d.my_count;
     if (left <= 0) {
       cm.replyTo = null;
@@ -2776,7 +2773,7 @@
     }
     cmInput.placeholder = cm.replyTo ? "Write a reply…" : "Add a comment…";
     const row = el("div", "cm-compose-row");
-    row.append(el("p", "cm-note", `${plural(left, "comment")} left on this reel. Your shares and bets in it show next to your name.`), cmCount, cmPost);
+    row.append(el("p", "cm-note", `${plural(left, "comment")} left on this reel.` + (d.is_my_reel ? "" : " Your shares and bets in it show next to your name.")), cmCount, cmPost);
     nodes.push(cmInput, row);
     box.replaceChildren(...nodes);
     updateComposeCount();
