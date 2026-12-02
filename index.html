@@ -1263,8 +1263,8 @@
       creatorName = intent.username;
       creatorAutoFollow = true;
       showPage("creator");
-    } else if (intent && intent.type === "shareProfile") {
-      creatorName = intent.username; // back to the profile they wanted to share
+    } else if (intent && intent.type === "sendProfile") {
+      creatorName = intent.username; // back to the profile they wanted to send
       showPage("creator");
     } else if ((!intent || intent.fromProfile) && page === "creator") showPage("creator"); // stay on the profile they were looking at
     else showPage(intent ? "discover" : restorePage || "discover");
@@ -1273,7 +1273,7 @@
     await refreshFeedState();
     if (intent && intent.type === "trade") openTrade(intent.reelId, { follow: !intent.fromProfile });
     // Browsers only open the share sheet / copy straight after a tap, so ask for one more tap
-    if (intent && (intent.type === "share" || intent.type === "shareProfile")) toast("You're signed in. Tap Send again to send the link.", "ok");
+    if (intent && (intent.type === "send" || intent.type === "sendProfile")) toast("You're signed in. Tap Send again to send the link.", "ok");
   }
 
   function onSignedOut() {
@@ -1301,8 +1301,8 @@
       vote: ["Create an account to like reels", "It's free, and you get $1,000 in play money to trade reels."],
       upload: ["Create an account to post", "Sign up free to post reels. New creators earn double for their first week whenever someone profits on their reels."],
       follow: ["Create an account to follow", "It's free, and you get $1,000 in play money to trade reels."],
-      share: ["Create an account to send reels", "It's free, and you get $1,000 in play money to trade reels."],
-      shareProfile: ["Create an account to send profiles", "It's free, and you get $1,000 in play money to trade reels."]
+      send: ["Create an account to send reels", "It's free, and you get $1,000 in play money to trade reels."],
+      sendProfile: ["Create an account to send profiles", "It's free, and you get $1,000 in play money to trade reels."]
     }[intent.type] || ["Create an account", "Sign up free and get $1,000 in play money."];
     $("ap-title").textContent = copy[0];
     $("ap-text").textContent = copy[1];
@@ -1432,7 +1432,7 @@
   // Where email links bring people back to: the reel they wanted to trade, if any
   function returnUrl() {
     const url = new URL(window.location.origin + "/");
-    if (pendingIntent && pendingIntent.username) url.searchParams.set("u", pendingIntent.username); // follow / share a profile
+    if (pendingIntent && pendingIntent.username) url.searchParams.set("u", pendingIntent.username); // follow / send a profile
     else if (pendingIntent && pendingIntent.reelId) url.searchParams.set("reel", pendingIntent.reelId);
     else if (page === "creator" && creatorName) url.searchParams.set("u", creatorName);
     return url.toString();
@@ -1840,9 +1840,9 @@
     const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), slide.likeEmoji, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
-    const share = railButton("share", ICONS.send, "Send", () => shareReel(slide.id), "Send this reel");
+    const send = railButton("send", ICONS.send, "Send", () => sendReel(slide.id), "Send this reel");
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
-    const nodes = [up, share, tradeBtn];
+    const nodes = [up, send, tradeBtn];
     if (!reel.is_mine) {
       const report = el("a", "rail-btn");
       report.href = "report.html?reel=" + encodeURIComponent(slide.id);
@@ -2053,33 +2053,32 @@
     if (trade.open && trade.reelId === id) loadTrade();
   }
 
-  // Opens the phone's share sheet, or copies the link. True if the link actually went out
-  // (sheet completed or link copied), false if they backed out.
-  async function shareLink(link, text) {
+  // Opens the phone's share sheet with the link, or copies it if there's no share sheet
+  async function sendLink(link, text) {
     if (navigator.share) {
-      try { await navigator.share({ title: "ReelMonkey", text, url: link }); return true; }
-      catch (e) { if (e && e.name === "AbortError") return false; } // cancelled; anything else falls back to copying
+      try { await navigator.share({ title: "ReelMonkey", text, url: link }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; } // cancelled; anything else falls back to copying
     }
-    try { await navigator.clipboard.writeText(link); toast("Link copied.", "ok"); return true; }
-    catch { return prompt("Copy this link:", link) !== null; }
+    try { await navigator.clipboard.writeText(link); toast("Link copied.", "ok"); }
+    catch { prompt("Copy this link:", link); }
   }
 
-  // Sending needs an account. Tapping Send counts as a send straight away (whether or not the
-  // link is then sent anywhere), except on your own reel. The database counts each account once
-  // per reel (reel_shares); the count isn't shown anywhere.
-  function shareReel(id) {
-    if (!currentUser) return promptAccount({ type: "share", reelId: id });
+  // Sending needs an account. Each tap on Send is recorded right away (whether or not the link
+  // then goes anywhere), except on your own reel. The database counts each account once per reel
+  // (record_send / reel_sends); the count comes back as `sends` on reel rows but isn't shown yet.
+  function sendReel(id) {
+    if (!currentUser) return promptAccount({ type: "send", reelId: id });
     const reel = feedReels[id];
     if (reel && !reel.is_mine) {
-      sb.rpc("record_share", { p_reel_id: id }).then(({ error }) => {
-        if (error) console.warn("Share not recorded:", error.message);
+      sb.rpc("record_send", { p_reel_id: id }).then(({ error }) => {
+        if (error) console.warn("Send not recorded:", error.message);
       }, () => {});
     }
     // Open the share sheet / copy in the same tap (browsers only allow it right after a click)
     const url = new URL(window.location.pathname, window.location.origin);
     url.searchParams.set("reel", id);
     const text = reel && reel.owner_username ? `Watch @${reel.owner_username}'s reel on ReelMonkey` : "Watch this reel on ReelMonkey";
-    shareLink(url.toString(), text);
+    sendLink(url.toString(), text);
   }
 
   // =====================================================================
@@ -3401,9 +3400,9 @@
       follow.addEventListener("click", toggleFollow);
       actions.append(follow);
     }
-    const share = el("button", "ghost", "Send profile");
-    share.addEventListener("click", shareCreator);
-    actions.append(share);
+    const send = el("button", "ghost", "Send profile");
+    send.addEventListener("click", sendProfile);
+    actions.append(send);
     main.append(actions);
     head.append(avatar(d.username, d.avatar_path, "avatar-lg"), main);
 
@@ -3453,14 +3452,14 @@
     renderCreator();
   }
 
-  async function shareCreator() {
+  async function sendProfile() {
     const d = creatorData;
     if (!d) return;
-    if (!currentUser) return promptAccount({ type: "shareProfile", username: d.username });
+    if (!currentUser) return promptAccount({ type: "sendProfile", username: d.username });
     const url = new URL(window.location.pathname, window.location.origin);
     url.searchParams.set("u", d.username);
     const text = d.is_me ? "Check out my reels on ReelMonkey" : `Check out @${d.username}'s reels on ReelMonkey`;
-    await shareLink(url.toString(), text);
+    sendLink(url.toString(), text);
   }
 
   // ---------- Find people (username search) ----------
