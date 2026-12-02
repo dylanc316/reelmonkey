@@ -1840,9 +1840,7 @@
     const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), slide.likeEmoji, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
-    const shares = Number(reel.shares) || 0;
-    const share = railButton("share", ICONS.send, compact(shares), () => shareReel(slide.id),
-      `Send this reel (${plural(shares, "send")})`);
+    const share = railButton("share", ICONS.send, "Send", () => shareReel(slide.id), "Send this reel");
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
     const nodes = [up, share, tradeBtn];
     if (!reel.is_mine) {
@@ -2066,15 +2064,15 @@
     catch { return prompt("Copy this link:", link) !== null; }
   }
 
-  // Sharing needs an account. Tapping Share counts as a share straight away (whether or not the
-  // link is then sent anywhere), except on your own reel. The database counts each account once per reel.
+  // Sending needs an account. Tapping Send counts as a send straight away (whether or not the
+  // link is then sent anywhere), except on your own reel. The database counts each account once
+  // per reel (reel_shares); the count isn't shown anywhere.
   function shareReel(id) {
     if (!currentUser) return promptAccount({ type: "share", reelId: id });
     const reel = feedReels[id];
     if (reel && !reel.is_mine) {
-      sb.rpc("record_share", { p_reel_id: id }).then(({ data, error }) => {
-        if (error) return console.warn("Share not recorded:", error.message);
-        if (typeof data === "number" && feedReels[id]) { feedReels[id].shares = data; renderRailsFor(id); }
+      sb.rpc("record_share", { p_reel_id: id }).then(({ error }) => {
+        if (error) console.warn("Share not recorded:", error.message);
       }, () => {});
     }
     // Open the share sheet / copy in the same tap (browsers only allow it right after a click)
