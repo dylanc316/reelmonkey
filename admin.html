@@ -127,7 +127,8 @@
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const $ = (id) => document.getElementById(id);
 
-  const KINDS = { intimate_imagery: "Intimate image removal request", child_safety: "Child safety", copyright: "Copyright", other: "Other" };
+  const KINDS = { intimate_imagery: "Intimate image removal request", child_safety: "Child safety", copyright: "Copyright", other: "Other",
+                  harassment: "Harassment, bullying or hate", spam: "Spam or scam" };
   const DEADLINE_H = 48;
   let tab = "open";
 
@@ -212,6 +213,7 @@
   }
 
   function reportCard(r) {
+    if (r.comment_body != null) return commentReportCard(r);
     const card = el("article", "card");
     const head = el("div", "head");
     const title = el("div", "title", `#${r.id} · ${KINDS[r.kind] || r.kind}`);
@@ -262,6 +264,78 @@
       }
       card.append(actions);
       if (!r.reel_id || !r.reel_exists) card.append(el("p", "note", "No live reel is attached. Use “Where” to find it in Discover, then use that reel's Report button. It will show up here with removal buttons."));
+    }
+    return card;
+  }
+
+  // ---------- Comment reports ----------
+  // The comment's text is saved when it's reported, so you can see what was reported even if
+  // it's been edited or deleted since. Removing takes it down for everyone (removed comments
+  // still count toward the commenter's limit on that reel).
+  const COMMENT_NOW = {
+    edited: "Edited since it was reported",
+    deleted: "Deleted by the commenter",
+    removed: "Removed by a moderator",
+    gone: "Gone (its reel was deleted)"
+  };
+
+  function commentReportCard(r) {
+    const card = el("article", "card");
+    const head = el("div", "head");
+    const title = el("div", "title", `#${r.id} · Comment · ${KINDS[r.kind] || r.kind}`);
+    if (r.kind === "child_safety") title.append(el("span", "pill red", "Priority"));
+    if (r.status !== "open") title.append(el("span", "pill", r.status));
+    head.append(title);
+    const dl = deadline(r);
+    if (dl) head.append(dl);
+    card.append(head);
+
+    const body = el("div", "body");
+    body.append(thumb(r.mux_playback_id, r.reel_id ? r.reel_exists : null));
+    const d = el("dl");
+    const row = (k, v) => { if (v === null || v === undefined || v === "") return; d.append(el("dt", "", k), el("dd", "", String(v))); };
+    row("Received", fmt(r.created_at));
+    row("Commenter", r.comment_author_username ? "@" + r.comment_author_username : "Unknown");
+    row("Comment", r.comment_body);
+    row("Now", COMMENT_NOW[r.comment_state] || "Still up, unchanged");
+    row("Current text", r.comment_current_body);
+    row("On reel", r.reel_id ? `${r.reel_id}${r.reel_exists ? "" : " (no longer exists)"}` : "");
+    row("Details", r.description);
+    row("Requester", [r.requester_name, r.requester_email].filter(Boolean).join(" · "));
+    if (r.status !== "open") { row("Resolved", r.resolved_at ? fmt(r.resolved_at) : ""); row("Note", r.resolution_note); }
+    body.append(d);
+    card.append(body);
+
+    if (r.status === "open") {
+      const actions = el("div", "actions");
+      if (r.comment_state === "visible" || r.comment_state === "edited") {
+        const remove = el("button", "danger", "Remove comment");
+        remove.addEventListener("click", () => {
+          if (!confirm("Remove this comment? It's taken down for everyone, and every open report on it is closed.")) return;
+          const note = prompt("Note for the record (optional):", "") ?? "";
+          act(remove, async () => { const { error } = await sb.rpc("admin_remove_comment", { p_comment_id: r.comment_id, p_report_id: r.id, p_note: note }); if (error) throw error; });
+        });
+        actions.append(remove);
+      }
+      const reject = el("button", "", "Reject");
+      reject.addEventListener("click", () => {
+        const note = prompt("Why is this report being rejected? (kept for the record)", "");
+        if (note === null) return;
+        act(reject, async () => { const { error } = await sb.rpc("admin_resolve_report", { p_id: r.id, p_status: "rejected", p_note: note }); if (error) throw error; });
+      });
+      const resolve = el("button", "", "Mark resolved");
+      resolve.addEventListener("click", () => {
+        const note = prompt("What was done? (kept for the record)", "");
+        if (note === null) return;
+        act(resolve, async () => { const { error } = await sb.rpc("admin_resolve_report", { p_id: r.id, p_status: "resolved", p_note: note }); if (error) throw error; });
+      });
+      actions.append(reject, resolve);
+      if (r.comment_author_id) {
+        const banBtn = el("button", "danger", r.comment_author_username ? `Ban @${r.comment_author_username}` : "Ban commenter");
+        banBtn.addEventListener("click", () => openBan(r.comment_author_id));
+        actions.append(banBtn);
+      }
+      card.append(actions);
     }
     return card;
   }
