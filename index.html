@@ -133,11 +133,11 @@
   .msg.error { color: var(--danger); }
   .msg.ok { color: var(--ok); }
   .switch { margin-top: 1.25rem; color: var(--muted); font-size: .9rem; }
-  #code-link-wrap { margin-top: .5rem; }
+  #code-link-wrap { margin-top: .9rem; }
   #resend-wrap { margin-top: .75rem; }
   #resend-btn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
   #otp { font-family: var(--mono); font-size: 1.35rem; letter-spacing: .3em; text-align: center; }
-  #forgot-wrap { margin-top: .9rem; }
+  #forgot-wrap { margin-top: .5rem; }
   .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
   .link:hover { text-decoration: underline; }
   .back-link { display: inline-block; margin-bottom: 1.5rem; color: var(--muted); font-weight: 500; font-size: .9rem; }
@@ -654,8 +654,8 @@
         <p id="msg" class="msg" role="status" aria-live="polite"></p>
         <button id="submit" class="primary">Create account</button>
 
-        <p class="switch" id="forgot-wrap"><button id="forgot-btn" class="link">Forgot password?</button></p>
         <p class="switch" id="code-link-wrap"><button id="code-btn" class="link">Email me a sign-in code instead</button></p>
+        <p class="switch" id="forgot-wrap"><button id="forgot-btn" class="link">Forgot password?</button></p>
         <p class="switch hidden" id="resend-wrap"><button id="resend-btn" class="link">Send a new code</button></p>
         <p class="switch">
           <span id="switch-text">Already have an account?</span>
