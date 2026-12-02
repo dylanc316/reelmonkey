@@ -1840,9 +1840,11 @@
     const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), slide.likeEmoji, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
+    const shares = Number(reel.shares) || 0;
+    const share = railButton("share", ICONS.share, compact(shares), () => shareReel(slide.id),
+      `Share this reel (${plural(shares, "share")})`);
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
-    const share = railButton("share", ICONS.share, "Share", () => shareReel(slide.id), "Share this reel");
-    const nodes = [up, tradeBtn, share];
+    const nodes = [up, share, tradeBtn];
     if (!reel.is_mine) {
       const report = el("a", "rail-btn");
       report.href = "report.html?reel=" + encodeURIComponent(slide.id);
@@ -2064,7 +2066,7 @@
     catch { return prompt("Copy this link:", link) !== null; }
   }
 
-  // Sharing needs an account; each completed share is counted (not shown anywhere yet)
+  // Sharing needs an account; each completed share is counted and shown under the Share button
   async function shareReel(id) {
     if (!currentUser) return promptAccount({ type: "share", reelId: id });
     const url = new URL(window.location.pathname, window.location.origin);
@@ -2072,8 +2074,9 @@
     const reel = feedReels[id];
     const text = reel && reel.owner_username ? `Watch @${reel.owner_username}'s reel on ReelMonkey` : "Watch this reel on ReelMonkey";
     if (!(await shareLink(url.toString(), text))) return;
-    sb.rpc("record_share", { p_reel_id: id }).then(({ error }) => {
-      if (error) console.warn("Share not recorded:", error.message);
+    sb.rpc("record_share", { p_reel_id: id }).then(({ data, error }) => {
+      if (error) return console.warn("Share not recorded:", error.message);
+      if (typeof data === "number" && feedReels[id]) { feedReels[id].shares = data; renderRailsFor(id); }
     }, () => {});
   }
 
