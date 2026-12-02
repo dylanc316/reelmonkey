@@ -56,9 +56,9 @@
 </div></header>
 
 <main>
-  <h1>Report content or request removal</h1>
+  <h1 id="page-title">Report content or request removal</h1>
 
-  <section class="card">
+  <section id="intro-card" class="card">
     <h2>Removing intimate images shared without consent</h2>
     <p>If a reel on ReelMonkey shows you (or someone you're authorized to act for) in an intimate image or video that was shared without consent, including images that were AI-generated or edited to look like you, you can ask us to remove it using this form.</p>
     <ul>
@@ -72,9 +72,11 @@
   <section id="form-card" class="card">
     <fieldset>
       <legend>What are you reporting?</legend>
-      <label class="choice"><input type="radio" name="kind" value="intimate_imagery"> An intimate image or video of me shared without my consent (removal request)</label>
+      <label class="choice comment-only hidden"><input type="radio" name="kind" value="harassment"> Harassment, bullying or hate</label>
+      <label class="choice comment-only hidden"><input type="radio" name="kind" value="spam"> Spam or a scam</label>
+      <label class="choice reel-only"><input type="radio" name="kind" value="intimate_imagery"> An intimate image or video of me shared without my consent (removal request)</label>
       <label class="choice"><input type="radio" name="kind" value="child_safety"> Content that sexualizes or endangers a minor</label>
-      <label class="choice"><input type="radio" name="kind" value="copyright"> My copyrighted content</label>
+      <label class="choice reel-only"><input type="radio" name="kind" value="copyright"> My copyrighted content</label>
       <label class="choice"><input type="radio" name="kind" value="other"> Something else</label>
     </fieldset>
 
@@ -83,11 +85,11 @@
     </p>
 
     <div id="reel-wrap" class="hidden">
-      <label>Reel you're reporting</label>
+      <label id="reel-label">Reel you're reporting</label>
       <div id="reel-ref" class="reel-ref"></div>
     </div>
 
-    <label for="location">Where is the content? <span class="hint" id="location-hint">(the uploader's username, the caption, roughly when it was posted)</span></label>
+    <label for="location" id="location-label">Where is the content? <span class="hint" id="location-hint">(the uploader's username, the caption, roughly when it was posted)</span></label>
     <textarea id="location" maxlength="1000"></textarea>
 
     <label for="description">Details <span class="hint">(optional)</span></label>
@@ -129,7 +131,21 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const reelParam = new URLSearchParams(location.search).get("reel");
   const reelId = reelParam && UUID.test(reelParam) ? reelParam : null;
-  if (reelId) {
+  // Reporting a comment (the Report link under a comment): report.html?comment=<id>
+  const commentParam = new URLSearchParams(location.search).get("comment");
+  const commentId = commentParam && /^[0-9]{1,15}$/.test(commentParam) ? Number(commentParam) : null;
+  if (commentId) {
+    document.title = "Report a comment · ReelMonkey";
+    $("page-title").textContent = "Report a comment";
+    $("intro-card").classList.add("hidden");
+    document.querySelectorAll(".reel-only").forEach((n) => n.classList.add("hidden"));
+    document.querySelectorAll(".comment-only").forEach((n) => n.classList.remove("hidden"));
+    $("reel-label").textContent = "Comment you're reporting";
+    $("reel-ref").textContent = "Comment #" + commentId;
+    $("reel-wrap").classList.remove("hidden");
+    $("location-label").classList.add("hidden");
+    $("location").classList.add("hidden");
+  } else if (reelId) {
     $("reel-ref").textContent = "Reel " + reelId;
     $("reel-wrap").classList.remove("hidden");
     $("location-hint").textContent = "(optional, since we know which reel)";
@@ -156,6 +172,7 @@
     const goodFaith = $("good-faith").checked;
 
     if (!k) return setMsg("Choose what you're reporting.", "error");
+    if (commentId) return sendCommentReport(k, name, email);
     if (!reelId && !location_) return setMsg("Tell us where the content is so we can find it.", "error");
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg("Enter a valid email address.", "error");
     if (k === "intimate_imagery") {
@@ -178,6 +195,22 @@
     $("done-text").textContent = k === "intimate_imagery"
       ? "We'll review your removal request and act on it within 48 hours. If we need more information, we'll email you."
       : "We'll review it as soon as possible.";
+    $("form-card").classList.add("hidden");
+    $("done-card").classList.remove("hidden");
+    window.scrollTo(0, $("done-card").offsetTop - 20);
+  }
+  async function sendCommentReport(k, name, email) {
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg("Enter a valid email address.", "error");
+    $("submit").disabled = true;
+    setMsg("");
+    const { data, error } = await sb.rpc("submit_comment_report", {
+      p_comment_id: commentId, p_kind: k, p_description: $("description").value.trim() || null,
+      p_name: name || null, p_email: email || null
+    });
+    $("submit").disabled = false;
+    if (error) return setMsg(error.message || "Couldn't send your report. Try again.", "error");
+    $("ref").textContent = "#" + data;
+    $("done-text").textContent = "We'll review it as soon as possible.";
     $("form-card").classList.add("hidden");
     $("done-card").classList.remove("hidden");
     window.scrollTo(0, $("done-card").offsetTop - 20);
