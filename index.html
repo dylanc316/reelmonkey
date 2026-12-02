@@ -472,7 +472,6 @@
   .quote b { font-family: var(--mono); }
 
   /* ---------- Comments panel (same frame as the trade panel) ---------- */
-  .cm-head .t span { white-space: normal; }
   .cm-list { list-style: none; margin: 0; padding: 0; }
   .cm-list > .cm-item + .cm-item { border-top: 1px solid var(--line); }
   .cm-item { display: flex; align-items: flex-start; gap: .65rem; padding: .75rem 0; }
@@ -947,7 +946,7 @@
   </aside>
   <aside id="comments-panel" class="trade-panel" aria-label="Comments" aria-hidden="true">
     <div class="tp-head cm-head">
-      <div class="t"><b>Comments</b><span id="cm-sub"></span></div>
+      <div class="t"><b>Comments</b></div>
       <button id="cm-close" class="icon-btn" aria-label="Close comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div id="cm-body" class="tp-body"></div>
@@ -1896,9 +1895,7 @@
     const up = railButton("vote" + (reel.my_vote === 1 ? " on-up" : "") + (lock ? " locked" : ""), slide.likeEmoji, compact(reel.likes),
       () => vote(slide.id, reel.my_vote === 1 ? 0 : 1), `Like (${reel.likes} likes)`);
     up.setAttribute("aria-pressed", String(reel.my_vote === 1));
-    const comments = Number(reel.comments) || 0;
-    const commentBtn = railButton("comment", ICONS.comment, compact(comments), () => openComments(slide.id, { follow: true }),
-      `Comments (${plural(comments, "comment")})`);
+    const commentBtn = railButton("comment", ICONS.comment, "Comment", () => openComments(slide.id, { follow: true }), "Comments on this reel");
     const send = railButton("send", ICONS.send, "Send", () => sendReel(slide.id), "Send this reel");
     const tradeBtn = railButton("trade", ICONS.trade, "Trade", () => openTrade(slide.id, { follow: true }), "Trade this reel");
     const nodes = [up, commentBtn, send, tradeBtn];
@@ -2553,7 +2550,6 @@
       cm.editing = null;
       cm.expanded = new Set();
       cmInput.value = "";
-      $("cm-sub").textContent = "";
       $("cm-body").replaceChildren(el("div", "tp-loading", "Loading comments…"));
       renderCompose();
     }
@@ -2591,8 +2587,6 @@
     cm.nextBefore = data.next_before;
     // If the comment being replied to is gone, stop replying to it
     if (cm.replyTo && !cm.items.some((c) => c.id === cm.replyTo.id && c.state === "visible")) cm.replyTo = null;
-    $("cm-sub").textContent = plural(data.total, "comment");
-    if (feedReels[id]) { feedReels[id].comments = data.total; renderRailsFor(id); }
     renderComments();
     renderCompose();
   }
