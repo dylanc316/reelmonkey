@@ -334,8 +334,8 @@
   .search-results small { color: var(--muted); font-size: .8rem; white-space: nowrap; }
   .search-note { margin: .75rem .25rem 0; color: var(--muted); font-size: .88rem; }
 
-  /* ---------- Discover feed ---------- */
-  #discover-page { position: relative; height: calc(100vh - var(--appbar-h) - var(--tabbar-h)); height: calc(100dvh - var(--appbar-h) - var(--tabbar-h)); background: var(--panel); transition: padding-right .2s; }
+  /* ---------- Feed ---------- */
+  #feed-page { position: relative; height: calc(100vh - var(--appbar-h) - var(--tabbar-h)); height: calc(100dvh - var(--appbar-h) - var(--tabbar-h)); background: var(--panel); transition: padding-right .2s; }
   .feed {
     height: 100%; overflow-y: auto; overscroll-behavior: contain;
     scroll-snap-type: y mandatory; scrollbar-width: none;
@@ -574,9 +574,9 @@
 
   /* ---------- Wide screens: trade panel sits beside the reel ---------- */
   @media (min-width: 1024px) {
-    body.trade-open #discover-page { padding-right: var(--trade-w); }
+    body.trade-open #feed-page { padding-right: var(--trade-w); }
     body.trade-open .feed-nav { right: calc(var(--trade-w) + 1.25rem); }
-    body.comments-open #discover-page { padding-right: var(--trade-w); }
+    body.comments-open #feed-page { padding-right: var(--trade-w); }
     body.comments-open .feed-nav { right: calc(var(--trade-w) + 1.25rem); }
     .sheet-backdrop { display: none; }
   }
@@ -623,7 +623,7 @@
     .tabbar button svg { width: 22px; height: 22px; }
     .tabbar button[aria-current="page"] { color: var(--ink); }
     body.signed-in main { padding-bottom: var(--tabbar-h); }
-    body.signed-in main:has(#discover-page:not(.hidden)) { padding-bottom: 0; }
+    body.signed-in main:has(#feed-page:not(.hidden)) { padding-bottom: 0; }
   }
 
   /* Phones: reel fills the screen, buttons float over it */
@@ -740,7 +740,7 @@
       <div class="appbar-right">
         <button id="search-btn" class="search-btn" aria-label="Find people" title="Find people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
         <nav class="topnav signed-in-only" aria-label="Pages">
-          <button data-page="discover">Discover</button>
+          <button data-page="feed">Feed</button>
           <button data-page="portfolio">Portfolio</button>
           <button data-page="create">Create</button>
           <button data-page="leaderboard">Leaderboard</button>
@@ -755,8 +755,8 @@
   </header>
 
   <main>
-    <!-- Discover -->
-    <section id="discover-page" aria-label="Discover reels">
+    <!-- Feed -->
+    <section id="feed-page" aria-label="Reel feed">
       <!-- TEMPORARY: "How it works" intro for signed-out visitors -->
       <button id="intro-open" class="intro-pill signed-out-only hidden">👋 New here? How it works</button>
       <div id="feed" class="feed"></div>
@@ -944,7 +944,7 @@
   </main>
 
   <nav class="tabbar" aria-label="Pages">
-    <button data-page="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg>Discover</button>
+    <button data-page="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg>Feed</button>
     <button data-page="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Portfolio</button>
     <button data-page="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Create</button>
     <button data-page="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>Leaders</button>
@@ -1177,11 +1177,11 @@
     $("recovery-view").classList.toggle("hidden", name !== "recovery");
     if (name === "auth") loadCaptcha();
     if (name !== "app") { closeTrade(); closeComments(); pauseFeed(); window.scrollTo(0, 0); }
-    else if (page === "discover") resumeFeed();
+    else if (page === "feed") resumeFeed();
   }
 
-  const PAGES = ["discover", "portfolio", "create", "leaderboard", "profile"];
-  // The address bar remembers where you are (?page=portfolio, or ?reel=<id> on Discover),
+  const PAGES = ["feed", "portfolio", "create", "leaderboard", "profile"];
+  // The address bar remembers where you are (?page=portfolio, or ?reel=<id> on Feed),
   // so reloading brings you back to the same page once we know you're signed in.
   const startParams = new URLSearchParams(window.location.search);
   const sharedReel = startParams.get("reel");
@@ -1190,8 +1190,8 @@
   const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
   const linkedCreator = (startParams.get("u") || "").replace(/^@/, "");
   let creatorName = USERNAME_RE.test(linkedCreator) ? linkedCreator : null;
-  let restorePage = !creatorName && PAGES.includes(startParams.get("page")) && startParams.get("page") !== "discover" ? startParams.get("page") : null;
-  let page = creatorName ? "creator" : restorePage ? null : "discover"; // null = waiting to hear whether this visitor is signed in
+  let restorePage = !creatorName && PAGES.includes(startParams.get("page")) && startParams.get("page") !== "feed" ? startParams.get("page") : null;
+  let page = creatorName ? "creator" : restorePage ? null : "feed"; // null = waiting to hear whether this visitor is signed in
 
   function setPageUrl(name) {
     const params = new URLSearchParams(window.location.search);
@@ -1199,7 +1199,7 @@
     params.delete("reel");
     params.delete("u");
     if (name === "creator") { if (creatorName) params.set("u", creatorName); }
-    else if (name !== "discover") params.set("page", name);
+    else if (name !== "feed") params.set("page", name);
     else if (slides[activeSlide]) {
       // On a message card, keep the reel above it, so a reload comes back to just before the card
       const id = lastReelId(activeSlide);
@@ -1214,17 +1214,17 @@
   const BASE_TITLE = document.title;
 
   function showPage(name) {
-    if (!currentUser && name !== "creator") name = "discover";
-    if (name === "creator" && !creatorName) name = "discover";
+    if (!currentUser && name !== "creator") name = "feed";
+    if (name === "creator" && !creatorName) name = "feed";
     page = name;
     setPageUrl(name);
     VIEWS.forEach((p) => $(p + "-page").classList.toggle("hidden", p !== name));
     document.querySelectorAll("[data-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.page === name ? "page" : "false"));
     if (name !== "creator") document.title = BASE_TITLE;
-    if (name === "discover") resumeFeed(); else pauseFeed();
-    if (name !== "discover" && trade.follow) closeTrade();
-    if (name !== "discover" && cm.follow) closeComments();
-    if (name !== "discover") window.scrollTo(0, 0);
+    if (name === "feed") resumeFeed(); else pauseFeed();
+    if (name !== "feed" && trade.follow) closeTrade();
+    if (name !== "feed" && cm.follow) closeComments();
+    if (name !== "feed") window.scrollTo(0, 0);
     if (name === "portfolio") loadPortfolio();
     if (name === "create") { loadReels(); loadHashtags().then(() => postTags.render()); }
     if (name === "leaderboard") loadLeaderboard();
@@ -1309,14 +1309,14 @@
     if (introSeen()) return;
     setTimeout(() => {
       const busy = ["auth-prompt", "search-dialog", "player"].some((id) => $(id).open);
-      if (!currentUser && screen === "app" && page === "discover" && !busy && !introSeen()) openIntro();
+      if (!currentUser && screen === "app" && page === "feed" && !busy && !introSeen()) openIntro();
     }, 800);
   }
   $("intro-open").addEventListener("click", openIntro);
   $("intro-close").addEventListener("click", () => $("intro-dialog").close());
   $("intro-signup").addEventListener("click", () => { $("intro-dialog").close(); goToAuth("signup"); });
   $("intro-dialog").addEventListener("click", (e) => { if (e.target === $("intro-dialog")) $("intro-dialog").close(); });
-  $("intro-dialog").addEventListener("close", () => { if (screen === "app" && page === "discover") resumeFeed(); });
+  $("intro-dialog").addEventListener("close", () => { if (screen === "app" && page === "feed") resumeFeed(); });
   // ---------- end TEMPORARY ----------
 
   async function onSignedIn(user) {
@@ -1339,7 +1339,7 @@
       creatorName = intent.username; // back to the profile they wanted to send
       showPage("creator");
     } else if ((!intent || intent.fromProfile) && page === "creator") showPage("creator"); // stay on the profile they were looking at
-    else showPage(intent ? "discover" : restorePage || "discover");
+    else showPage(intent ? "feed" : restorePage || "feed");
     restorePage = null;
     await loadBalance();
     await refreshFeedState();
@@ -1359,8 +1359,8 @@
     updateChrome();
     closeTrade();
     renderPill();
-    restorePage = null; // signed-out visitors only have Discover (and creators' pages)
-    if (screen === "app") showPage(page === "creator" ? "creator" : "discover");
+    restorePage = null; // signed-out visitors only have Feed (and creators' pages)
+    if (screen === "app") showPage(page === "creator" ? "creator" : "feed");
     maybeShowIntro(); // TEMPORARY: "How it works" intro
     // Forget this account's votes and holdings on reels already in the feed
     Object.values(feedReels).forEach((r) => { r.my_vote = null; r.my_shares = 0; r.my_predictions = 0; r.is_mine = false; });
@@ -1704,7 +1704,7 @@
   }
 
   // =====================================================================
-  // Discover feed
+  // Feed
   // An endless vertical feed that snaps one reel at a time. The database hands
   // out reels in cycles: every reel once, in random order, before any reel
   // twice, then reshuffled (see feed_next in sql/feed-cycles.sql). The first
@@ -1994,12 +1994,12 @@
     let seen = Promise.resolve();
     if (!s.card) {
       s.video.currentTime = 0;
-      if (screen === "app" && page === "discover" && !document.hidden) playVideo(s.video);
+      if (screen === "app" && page === "feed" && !document.hidden) playVideo(s.video);
       seen = markSeen(s);
       maybeNudge(s);
     }
     // Keep the address bar on the current reel so refreshing or copying the link brings it back
-    if (page === "discover") setPageUrl("discover");
+    if (page === "feed") setPageUrl("feed");
     if (!s.card && trade.open && trade.follow && trade.reelId !== s.id) openTrade(s.id, { follow: true });
     if (!s.card && cm.open && cm.follow && cm.reelId !== s.id) openComments(s.id, { follow: true });
     // Ask for more only once this view is recorded, so the database knows what's left
@@ -2092,7 +2092,7 @@
     if (s && !s.card && screen === "app" && !document.hidden) playVideo(s.video);
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pauseFeed(); else if (page === "discover") resumeFeed();
+    if (document.hidden) pauseFeed(); else if (page === "feed") resumeFeed();
   });
 
   function step(delta) {
@@ -2102,7 +2102,7 @@
   $("feed-next").addEventListener("click", () => step(1));
   $("feed-prev").addEventListener("click", () => step(-1));
   document.addEventListener("keydown", (e) => {
-    if (screen !== "app" || page !== "discover" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (screen !== "app" || page !== "feed" || e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector("dialog[open]")) return;
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
@@ -3179,7 +3179,7 @@
       watchUploads();
     }
     renderUploads();
-    showPage("discover");
+    showPage("feed");
   }
 
   // Poll until uploads finish processing (or fail)
@@ -3720,14 +3720,14 @@
   // Following is saved now; the feed will start using it later.
   let creatorReq = 0;
   let creatorData = null;
-  let creatorBackTo = "discover";
+  let creatorBackTo = "feed";
   let creatorAutoFollow = false; // follow once loaded (after signing up from the Follow button)
   let followBusy = false;
 
   function openCreator(username) {
     if (!username) return;
     if ($("search-dialog").open) $("search-dialog").close();
-    if (page !== "creator") creatorBackTo = page || "discover";
+    if (page !== "creator") creatorBackTo = page || "feed";
     // New history entry, so the phone's back gesture / browser Back returns here instead of leaving the site
     // (showPage then rewrites this new entry's address to ?u=username)
     try { history.pushState({ rmProfile: true }, "", window.location.href); } catch {}
@@ -3753,7 +3753,7 @@
       return;
     }
     const p = params.get("page");
-    showPage(PAGES.includes(p) ? p : "discover");
+    showPage(PAGES.includes(p) ? p : "feed");
   });
 
   async function loadCreator() {
@@ -3780,8 +3780,8 @@
   function renderCreatorMissing() {
     document.title = BASE_TITLE;
     const box = el("div", "creator-missing");
-    const home = el("button", "solid", "Back to Discover");
-    home.addEventListener("click", () => showPage("discover"));
+    const home = el("button", "solid", "Back to Feed");
+    home.addEventListener("click", () => showPage("feed"));
     box.append(el("h2", "", "Account not found"), el("p", "", `There's no one called @${creatorName} on ReelMonkey, or this account isn't available anymore.`), home);
     $("creator-body").replaceChildren(box);
   }
@@ -3930,7 +3930,7 @@
   $("search-dialog").addEventListener("click", (e) => { if (e.target === $("search-dialog")) $("search-dialog").close(); });
   $("creator-back").addEventListener("click", () => {
     if (history.state && history.state.rmProfile) { history.back(); return; } // popstate takes it from here
-    showPage(creatorBackTo === "creator" ? "discover" : creatorBackTo);
+    showPage(creatorBackTo === "creator" ? "feed" : creatorBackTo);
   });
   $("view-my-profile").addEventListener("click", () => { if (profile && profile.username) openCreator(profile.username); });
 
@@ -3978,7 +3978,7 @@
 
   // ---------- Wiring ----------
   document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
-  $("nav-home").addEventListener("click", () => showPage("discover"));
+  $("nav-home").addEventListener("click", () => showPage("feed"));
   $("balance-chip").addEventListener("click", () => showPage("portfolio"));
   $("daily-cash").addEventListener("click", claimDailyCash);
   $("hdr-login").addEventListener("click", () => goToAuth("login"));
@@ -4051,8 +4051,8 @@
   setMode("signup");
   updateChrome();
   if (creatorName) showPage("creator");
-  else if (restorePage) $("discover-page").classList.add("hidden");
-  else showPage("discover");
+  else if (restorePage) $("feed-page").classList.add("hidden");
+  else showPage("feed");
 
   if (sb) {
     startFeed();
