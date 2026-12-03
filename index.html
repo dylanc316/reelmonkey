@@ -1210,6 +1210,9 @@
     try { history.replaceState(history.state, "", window.location.pathname + (q ? "?" + q : "") + window.location.hash); } catch {}
   }
 
+  // The tab title set in <title> above; pages that change the title put this back when you leave them
+  const BASE_TITLE = document.title;
+
   function showPage(name) {
     if (!currentUser && name !== "creator") name = "discover";
     if (name === "creator" && !creatorName) name = "discover";
@@ -1217,7 +1220,7 @@
     setPageUrl(name);
     VIEWS.forEach((p) => $(p + "-page").classList.toggle("hidden", p !== name));
     document.querySelectorAll("[data-page]").forEach((b) => b.setAttribute("aria-current", b.dataset.page === name ? "page" : "false"));
-    if (name !== "creator") document.title = "ReelMonkey";
+    if (name !== "creator") document.title = BASE_TITLE;
     if (name === "discover") resumeFeed(); else pauseFeed();
     if (name !== "discover" && trade.follow) closeTrade();
     if (name !== "discover" && cm.follow) closeComments();
@@ -3775,7 +3778,7 @@
   }
 
   function renderCreatorMissing() {
-    document.title = "ReelMonkey";
+    document.title = BASE_TITLE;
     const box = el("div", "creator-missing");
     const home = el("button", "solid", "Back to Discover");
     home.addEventListener("click", () => showPage("discover"));
